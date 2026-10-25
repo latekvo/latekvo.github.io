@@ -16,28 +16,44 @@ const Nav = inverted ? "div" : "nav";
 <div class:list={["layer", { inverted }]}>
   <div class="top">
     <p class="intro">
-      Software engineer at <A href={links.swm}>Software Mansion</A>.<br />
+      Software engineer at{" "}
+      {inverted ? (
+        <span class="link">Software Mansion</span>
+      ) : (
+        <a class="link" href={links.swm}>
+          Software Mansion
+        </a>
+      )}
+      .<br />
       <span class="muted">
         I make apps feel right under your finger, and teach AI agents to drive
         them.
       </span>
     </p>
     <Nav class="social" aria-label={inverted ? undefined : "Elsewhere"}>
-      <A href={links.github}>GitHub</A>
-      <A href={links.linkedin}>LinkedIn</A>
-      <A href={links.x}>X</A>
+      <A class="link" href={links.github}>
+        GitHub
+      </A>
+      <A class="link" href={links.linkedin}>
+        LinkedIn
+      </A>
+      <A class="link" href={links.x}>
+        X
+      </A>
     </Nav>
   </div>
   <div class="bottom">
     <div class="row">
-      <p class="readout" data-readout aria-hidden="true">
-        <span class="who" data-who="agent">
-          agent
-        </span>
-        <span class="msg" data-msg>
-          await-screen-idle
-        </span>
-      </p>
+      <div class="readout-slot">
+        <p class="readout" data-readout aria-hidden="true">
+          <span class="who" data-who="agent">
+            agent
+          </span>
+          <span class="msg" data-msg>
+            await-screen-idle
+          </span>
+        </p>
+      </div>
       <A class="label down" href="#work">
         Work ↓
       </A>
@@ -80,15 +96,13 @@ const Nav = inverted ? "div" : "nav";
   .muted {
     color: var(--muted);
   }
-  .intro a,
-  .social a {
+  .link {
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
     text-underline-offset: 3px;
     transition: text-decoration-color 0.2s;
   }
-  .intro a:hover,
-  .social a:hover {
+  a.link:hover {
     text-decoration-color: currentColor;
   }
   .social {
@@ -99,21 +113,28 @@ const Nav = inverted ? "div" : "nav";
 
   .row {
     display: flex;
-    justify-content: space-between;
     align-items: flex-end;
     gap: 24px;
     margin-bottom: clamp(4px, 1.2vw, 18px);
   }
+  /* One line tall; longer agent calls wrap upward without moving the layout. */
+  .readout-slot {
+    position: relative;
+    flex: 1;
+    height: 18px;
+  }
   .readout {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: min(100%, 112ch);
     font-family: var(--mono);
     font-size: 12px;
     line-height: 18px;
-    min-height: 36px;
     display: flex;
     align-items: flex-end;
     gap: 12px;
     color: var(--muted);
-    max-width: 112ch;
   }
   .who {
     flex: none;

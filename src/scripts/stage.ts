@@ -137,8 +137,9 @@ export function mountStage(stage: HTMLElement) {
     }
   }
 
-  // `frameTime` (vsync) paces the integrator; gesture samples use
-  // performance.now(), the clock pointer event timestamps share.
+  // `frameTime` (vsync) paces the integrator. Gesture samples are stamped on
+  // the performance.now() clock: event timestamps for pointers, the current
+  // time for the agent.
   function frame(frameTime: number) {
     acc += Math.min((frameTime - last) / 1000, 1 / 30);
     last = frameTime;
@@ -220,15 +221,17 @@ export function mountStage(stage: HTMLElement) {
 
   // ---- gestures -------------------------------------------------------------
 
-  function begin(kind: Grab["kind"], at: Vec, pointerId?: number) {
+  // Grabbing catches the disc: it stops dead under the finger.
+  function begin(kind: Grab["kind"], at: Vec, t: number, pointerId?: number) {
     grab = {
       kind,
       pointerId,
       origin: at,
       offset: { x: p.x - at.x, y: p.y - at.y },
       active: false,
-      samples: [{ t: performance.now(), x: p.x, y: p.y }],
+      samples: [{ t, x: p.x, y: p.y }],
     };
+    v.x = v.y = 0;
     pressTarget = PRESSED_SCALE;
     wake();
   }
@@ -302,9 +305,13 @@ export function mountStage(stage: HTMLElement) {
     if (e.button !== 0 || grab?.kind === "human") return;
     cancelAgent();
     hit.setPointerCapture(e.pointerId);
-    begin("human", local(e), e.pointerId);
+    begin("human", local(e), e.timeStamp, e.pointerId);
     say("you", "Pan  BEGAN");
   });
+
+  // Keep a mouse drag from focusing the button, so Space and arrows still
+  // scroll the page afterwards.
+  hit.addEventListener("mousedown", (e) => e.preventDefault());
 
   hit.addEventListener("pointermove", (e) => {
     if (grab?.kind !== "human" || grab.pointerId !== e.pointerId) return;
@@ -342,7 +349,7 @@ export function mountStage(stage: HTMLElement) {
   // handled by the pointer listeners above.
   let activationKey = "Enter";
   hit.addEventListener("click", (e) => {
-    if (e.detail !== 0) return;
+    if (e.detail !== 0 || grab?.kind === "human") return;
     throwTo((target + 1) % anchors.length, `Key  ${activationKey}`);
   });
 
@@ -358,8 +365,10 @@ export function mountStage(stage: HTMLElement) {
       activationKey = e.key === " " ? "Space" : e.key;
     }
     const dir = ARROWS[e.key];
-    if (!dir || grab) return;
+    if (!dir) return;
     e.preventDefault();
+    if (grab?.kind === "human") return;
+    cancelAgent();
     const from = anchors[target]!;
     let best = -1;
     let bestDist = Infinity;
@@ -375,7 +384,6 @@ export function mountStage(stage: HTMLElement) {
     if (best >= 0) {
       throwTo(best, `Key  ${e.key}`);
     } else {
-      cancelAgent();
       if (!calm()) {
         v.x += dir.x * 700;
         v.y += dir.y * 700;
@@ -389,14 +397,9 @@ export function mountStage(stage: HTMLElement) {
   // ---- agent ----------------------------------------------------------------
 
   const canAgentAct = () =>
-    !calm() &&
-    visible &&
-    !document.hidden &&
-    !grab &&
-    !swipe &&
-    performance.now() >= agentAfter;
+    !calm() && visible && !document.hidden && !grab && !swipe;
 
-  // Never fires before a hold set by human input runs out.
+  // Waits out any hold set by human input.
   function scheduleAgent(ms: number) {
     clearTimeout(agentTimer);
     const wait = Math.max(ms, agentAfter - performance.now());
@@ -431,9 +434,11 @@ export function mountStage(stage: HTMLElement) {
   let acted = 0;
   let lastWasTap = false;
 
-  // Bails without rescheduling: whatever is blocking (a hidden tab, scrolling
-  // away, a human gesture, reduced motion) reschedules when it clears.
+  // Timers can fire a fraction of a millisecond early, so a hold that hasn't
+  // quite run out is waited out again. Any other blocker (a hidden tab,
+  // scrolling away, a human gesture, reduced motion) reschedules when it clears.
   function agentAct() {
+    if (performance.now() < agentAfter) return scheduleAgent(1);
     if (!canAgentAct()) return;
     const jitter = () => (Math.random() - 0.5) * radius * 0.7;
     const from = { x: p.x + jitter(), y: p.y + jitter() };
@@ -446,7 +451,7 @@ export function mountStage(stage: HTMLElement) {
       say("agent", `gesture-tap { x: ${n.x}, y: ${n.y} }`);
       placeTouch(from);
       touch.classList.add("down");
-      begin("agent", from);
+      begin("agent", from, performance.now());
       window.setTimeout(() => {
         if (grab?.kind !== "agent") return;
         touch.classList.remove("down");
@@ -458,7 +463,7 @@ export function mountStage(stage: HTMLElement) {
     // The opening move carries the disc onto the other half of the name.
     const choices = anchors.map((_, i) => i).filter((i) => i !== target);
     const next =
-      acted === 1
+      acted === 1 && target !== FIRST_SWIPE_TO
         ? FIRST_SWIPE_TO
         : choices[Math.floor(Math.random() * choices.length)]!;
     const a = anchors[next]!;
@@ -475,7 +480,7 @@ export function mountStage(stage: HTMLElement) {
     );
     placeTouch(from);
     touch.classList.add("down");
-    begin("agent", from);
+    begin("agent", from, performance.now());
     swipe = {
       from,
       to,
