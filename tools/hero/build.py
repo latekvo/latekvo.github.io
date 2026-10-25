@@ -142,6 +142,7 @@ with tempfile.TemporaryDirectory() as stage:
         json.dump(frame, f, indent=2)
         f.write("\n")
     # All built: replace the old outputs. Hero.astro ships every AVIF in OUT.
+    os.makedirs(OUT, exist_ok=True)
     for old in glob.glob(os.path.join(OUT, "*.avif")):
         os.remove(old)
     shutil.move(os.path.join(stage, "favicon.svg"), os.path.join(ROOT, "public/favicon.svg"))

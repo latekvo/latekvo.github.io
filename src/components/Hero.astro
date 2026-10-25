@@ -96,9 +96,13 @@ const plates = [
     container: stage / size;
     position: relative;
     height: 100svh;
-    /* The plate scales with the width, so a very wide stage outgrows the
-       screen (up to 1.5x) rather than shrink the name beside the summit. */
-    min-height: clamp(520px, min(32vw, 150svh), 1400px);
+    /* Tall enough for the sky above the summit to hold a name in scale with
+       the plate, which scales with the width; up to 1.5 screens. */
+    min-height: clamp(
+      520px,
+      min((var(--res) + 5vw) / var(--py), 150svh),
+      1400px
+    );
     max-height: 1400px;
     overflow: hidden;
     isolation: isolate;
@@ -233,10 +237,16 @@ const plates = [
     pointer-events: auto;
   }
 
-  /* Forced colours can't adjust the picture, so it goes: the name, unmasked,
-     and the focus rings sit on the system canvas. */
-  @media (forced-colors: active) {
-    .plate {
+  /* Forced colours can't adjust the picture, and print may not fetch the
+     plate for the paper's orientation, so the hero drops it and takes the
+     page's colours. */
+  @media (forced-colors: active), print {
+    .stage {
+      --hero-fg: var(--fg);
+      --hero-muted: var(--muted);
+    }
+    .plate,
+    .shade {
       display: none;
     }
     .namewrap {
