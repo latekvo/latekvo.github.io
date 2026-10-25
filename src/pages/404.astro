@@ -1,0 +1,74 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+  title="Not found · Ignacy Łątka"
+  description="Nothing lives at this address."
+>
+  <main class="nf">
+    <h1>
+      Nothing lives at this address. <a href="/">Back to the start</a>.
+    </h1>
+    <div class="art" aria-hidden="true">
+      <span class="digits">404</span>
+      <span class="digits inverted">404</span>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .nf {
+    container: nf / size;
+    position: relative;
+    height: 100svh;
+    min-height: 360px;
+    padding: var(--gutter);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  h1 {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  h1 a {
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .art {
+    --d: 38cqmin;
+    --x: 62cqw;
+    --y: 40%;
+    position: relative;
+  }
+  .art::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--x) - var(--gutter) - var(--d) / 2);
+    top: calc(var(--y) - var(--d) / 2);
+    width: var(--d);
+    height: var(--d);
+    border-radius: 50%;
+    background: var(--disc);
+  }
+  .digits {
+    display: block;
+    font-size: calc((100cqw - 2 * var(--gutter)) / 1.6);
+    font-weight: 620;
+    line-height: 0.8;
+    letter-spacing: -0.05em;
+    margin-left: -0.04em;
+  }
+  .inverted {
+    position: absolute;
+    inset: 0;
+    color: var(--disc-ink);
+    clip-path: circle(
+      calc(var(--d) / 2) at calc(var(--x) - var(--gutter) + 0.04em) var(--y)
+    );
+  }
+</style>

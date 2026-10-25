@@ -21,7 +21,7 @@ const year = new Date().getFullYear();
       </h2>
       <p class="lede">
         Since 2024 I've merged {stats.swmPRs} pull requests into Software
-        Mansion's open source. First, how React Native feels under a{" "}
+        Mansion's public repos. First, how React Native feels under a{" "}
         <em>finger</em>. Now, how an <em>agent</em> sees, taps and debugs a
         running app.
       </p>
@@ -88,7 +88,7 @@ const year = new Date().getFullYear();
       <h2 class="label" id="contact-heading">
         Contact
       </h2>
-      <div>
+      <div class="contact-body">
         <a class="mail" href={`mailto:${links.email}`}>
           {links.email}
         </a>
@@ -274,9 +274,14 @@ const year = new Date().getFullYear();
   .contact {
     padding-bottom: var(--gutter);
   }
+  .contact-body {
+    container-type: inline-size;
+  }
+  /* 10.6 is the address's width in em, so it fills the column on one line. */
   .mail {
     display: inline-block;
-    font-size: clamp(28px, 5.4vw, 72px);
+    font-size: min(72px, 100cqi / 10.6);
+    white-space: nowrap;
     line-height: 1;
     font-weight: 560;
     letter-spacing: -0.035em;
@@ -284,7 +289,6 @@ const year = new Date().getFullYear();
       no-repeat;
     transition: background-size 0.5s var(--ease-out);
     padding-bottom: 0.1em;
-    overflow-wrap: anywhere;
   }
   .mail:hover {
     background-size: 100% 0.08em;

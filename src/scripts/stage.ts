@@ -396,9 +396,11 @@ export function mountStage(stage: HTMLElement) {
     !swipe &&
     performance.now() >= agentAfter;
 
+  // Never fires before a hold set by human input runs out.
   function scheduleAgent(ms: number) {
     clearTimeout(agentTimer);
-    agentTimer = window.setTimeout(agentAct, ms);
+    const wait = Math.max(ms, agentAfter - performance.now());
+    agentTimer = window.setTimeout(agentAct, wait);
   }
 
   function holdAgent(ms: number) {

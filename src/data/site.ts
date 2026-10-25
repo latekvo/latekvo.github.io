@@ -21,7 +21,7 @@ export const work: Work[] = [
     title: "Argent",
     href: "https://github.com/software-mansion/argent",
     years: "2026 – now",
-    body: "Gives AI assistants direct control of iOS simulators, Android emulators, TVs and Electron apps. Top committer: brought up Android, Electron, Linux, Windows, HarmonyOS, Fire TV and foldables; built tool scripting, the network inspector and Argent Lens.",
+    body: "Gives AI assistants direct control of iOS simulators, Android emulators, TVs and Electron apps. Top committer: brought up Android, Electron, Linux, Windows, HarmonyOS and foldable iOS simulators; built tool scripting, the network inspector and Argent Lens.",
     meta: (s) => [
       `${s.argentStars} stars`,
       `${s.argentDownloads} downloads / mo`,
@@ -32,7 +32,7 @@ export const work: Work[] = [
     title: "React Native Gesture Handler",
     href: "https://github.com/software-mansion/react-native-gesture-handler",
     years: "2024 – 2025",
-    body: "Native-driven gestures for React Native. Built Pressable, ReanimatedSwipeable and ReanimatedDrawerLayout, keyboard support on web, retired Hammer.js and shipped releases 2.22 through 2.27.",
+    body: "Native-driven gestures for React Native. Built Pressable, ReanimatedSwipeable and ReanimatedDrawerLayout, keyboard support on web, and retired Hammer.js. Cut the 2.22.1, 2.23 and 2.27 releases.",
     meta: (s) => [
       `${s.rnghStars} stars`,
       `${s.rnghDownloads} downloads / mo`,
@@ -79,7 +79,7 @@ export const projects: Project[] = [
     title: "TTGL",
     href: "https://github.com/latekvo/Surveillance-Data-Synthesis",
     year: "2025",
-    body: "Follows objects across live CCTV feeds onto one shared map. C++, YOLOv10.",
+    body: "Work in progress: tracking objects from live CCTV onto a central map. C++, YOLOv10.",
   },
   {
     title: "ResearchChain",
