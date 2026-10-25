@@ -1,0 +1,219 @@
+---
+import StageText from "./StageText.astro";
+
+const anchors = [0, 1, 2, 3, 4];
+---
+
+<section class="stage" data-stage aria-label="Introduction">
+  <StageText />
+  {anchors.map((i) => (
+    <span class:list={["anchor", `a${i}`]} data-anchor aria-hidden="true" />
+  ))}
+  <div class="disc a0" data-disc>
+    <span class="face" aria-hidden="true">
+      <span class="lens" data-lens inert>
+        <StageText inverted />
+      </span>
+    </span>
+    <button
+      class="hit"
+      type="button"
+      data-hit
+      aria-label="Disc toy. Enter throws it to the next spot, arrow keys aim it."
+    ></button>
+  </div>
+  <span class="touch" data-touch aria-hidden="true">
+    <span></span>
+  </span>
+</section>
+
+<script>
+  import { mountStage } from "../scripts/stage";
+
+  const stage = document.querySelector<HTMLElement>("[data-stage]");
+  if (stage) mountStage(stage);
+</script>
+
+<style>
+  .stage {
+    container: stage / size;
+    position: relative;
+    height: 100svh;
+    min-height: 360px;
+    max-height: 1400px;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Name geometry, shared by the name (both copies) and the snap points that
+     sit on it. Lengths resolve against the stage container where they're used.
+     --name-mb and the anchor --y values on the name are in units of --fs. */
+  .stage > :global(*) {
+    --fit: 5.66;
+    --lines: 1;
+    --lh: 1;
+    --name-mb: 0.04;
+    --fs: calc((100cqw - 2 * var(--gutter)) / var(--fit));
+    --name-top: calc(
+      100cqh - var(--gutter) - (var(--name-mb) + var(--lines) * var(--lh)) *
+        var(--fs)
+    );
+  }
+  @container stage (aspect-ratio < 4 / 5) {
+    .stage > :global(*) {
+      --fit: 3.03;
+      --lines: 2;
+      --lh: 0.9;
+      --name-mb: 0.1;
+    }
+  }
+
+  /* Snap points, read by stage.ts. --free: 1 places --y as a fraction of the
+     stage height; 0 places it on the name, in --fs below the name's top. The
+     disc carries .a0, so its pre-script position is the first snap point. */
+  .anchor,
+  .disc {
+    --ax: calc(var(--x) * 100cqw);
+    --ay: calc(
+      var(--free) * var(--y) * 100cqh + (1 - var(--free)) *
+        (var(--name-top) + var(--y) * var(--fs))
+    );
+  }
+  .a0 {
+    --x: 0.7;
+    --y: 0.12;
+    --free: 0;
+  }
+  .a1 {
+    --x: 0.33;
+    --y: 0.44;
+    --free: 1;
+  }
+  .a2 {
+    --x: 0.6;
+    --y: 0.28;
+    --free: 1;
+  }
+  .a3 {
+    --x: 0.14;
+    --y: 0.3;
+    --free: 0;
+  }
+  .a4 {
+    --x: 0.88;
+    --y: 0.38;
+    --free: 1;
+  }
+  @container stage (aspect-ratio < 4 / 5) {
+    .a0 {
+      --x: 0.62;
+      --y: 0.95;
+    }
+    .a1 {
+      --x: 0.3;
+      --y: 0.4;
+    }
+    .a2 {
+      --x: 0.7;
+      --y: 0.26;
+    }
+    .a3 {
+      --x: 0.2;
+      --y: 0.25;
+    }
+    .a4 {
+      --x: 0.8;
+      --y: 1.45;
+      --free: 0;
+    }
+  }
+  .anchor {
+    position: absolute;
+    left: var(--ax);
+    top: var(--ay);
+    pointer-events: none;
+  }
+
+  .disc {
+    --d: clamp(128px, 36cqmin, 420px);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--d);
+    height: var(--d);
+    transform-origin: 0 0;
+    transform: translate(
+      calc(var(--ax) - var(--d) / 2),
+      calc(var(--ay) - var(--d) / 2)
+    );
+    will-change: transform;
+  }
+  .face,
+  .hit {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+  }
+  .face {
+    overflow: hidden;
+    background: var(--disc);
+  }
+  .hit {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: grab;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hit:active {
+    cursor: grabbing;
+  }
+  .hit:focus-visible {
+    outline-offset: 6px;
+    border-radius: 50%;
+  }
+  .lens {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    transform: translate(
+      calc(var(--d) / 2 - var(--ax)),
+      calc(var(--d) / 2 - var(--ay))
+    );
+    pointer-events: none;
+  }
+
+  .touch {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 44px;
+    height: 44px;
+    margin: -22px 0 0 -22px;
+    pointer-events: none;
+    will-change: transform;
+  }
+  .touch > span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--fg) 22%, transparent);
+    box-shadow:
+      inset 0 0 0 1.5px var(--fg),
+      0 0 0 1px color-mix(in srgb, var(--bg) 50%, transparent);
+    opacity: 0;
+    scale: 1.6;
+    transition:
+      opacity 0.22s var(--ease-out),
+      scale 0.32s var(--ease-out);
+  }
+  .touch.down > span {
+    opacity: 1;
+    scale: 1;
+    transition-duration: 0.12s;
+  }
+</style>

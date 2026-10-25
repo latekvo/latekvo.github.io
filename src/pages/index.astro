@@ -1,118 +1,335 @@
 ---
-import Layout from '../layouts/Layout.astro';
-import Card from '../components/Card.astro';
-import IconButton from '../components/IconButton.astro';
-import gh_white from '../icons/github_white.png';
-import li_white from '../icons/linkedin_white.png';
-import Timeline from '../components/Timeline.astro';
+import Base from "../layouts/Base.astro";
+import Stage from "../components/Stage.astro";
+import { links, path, projects, work } from "../data/site";
+import { getStats } from "../lib/stats";
 
+const stats = await getStats();
+const year = new Date().getFullYear();
 ---
 
-<Layout title="Ignacy Łątka">
-	<main>
+<Base
+  title="Ignacy Łątka"
+  description="Software engineer at Software Mansion. React Native Gesture Handler, Argent, Radon IDE: how apps feel under a finger, and how AI agents drive them."
+>
+  <Stage />
 
-		<div class="header">
-			<h1>Hi, I'm <span class="text-gradient">Ignacy</span></h1>
-			<h3>Developing software since 2020.</h3>
-		</div>
+  <main id="work">
+    <section class="section lede-section" aria-labelledby="now">
+      <h2 class="label" id="now">
+        Now
+      </h2>
+      <p class="lede">
+        Since 2024 I've merged {stats.swmPRs} pull requests into Software
+        Mansion's open source. First, how React Native feels under a{" "}
+        <em>finger</em>. Now, how an <em>agent</em> sees, taps and debugs a
+        running app.
+      </p>
+    </section>
 
-		<div class="socials">
-			<h2>Socials<span class="text-gradient">.</span></h2>
-			<IconButton src={gh_white.src} text="latekvo" href="https://github.com/latekvo"/>
-			<IconButton src={li_white.src} text="ignacy-latka" href="https://www.linkedin.com/in/ignacy-latka/"/>	
-		</div>
+    <section class="section" aria-labelledby="work-heading">
+      <h2 class="label" id="work-heading">
+        Work
+      </h2>
+      <ol class="work">
+        {work.map((w) => (
+          <li>
+            <a class="item" href={w.href}>
+              <span class="item-head">
+                <h3 class="item-title">
+                  <span class="dot" aria-hidden="true" />
+                  {w.title}
+                  <span class="arrow" aria-hidden="true">
+                    ↗
+                  </span>
+                </h3>
+                <span class="label years">{w.years}</span>
+              </span>
+              <p class="item-body">{w.body}</p>
+              <p class="label item-meta">{w.meta(stats).join("  ·  ")}</p>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </section>
 
-		<h2>Projects<span class="text-gradient">.</span></h2>
-		<ul role="list" class="projects-container">
-			<Card
-				href="https://github.com/latekvo/ResearchChain/"
-				title="Research Chain"
-				body="Research Tool utilizing LLM, RAG and web browsing pipelines."
-			/>
-			<Card
-				href="https://github.com/latekvo/art-institute-of-chicago-app/"
-				title="Virtual Museum"
-				body="Browse artworks of Art Institute of Chicago."
-			/>
-			<Card
-				href="https://github.com/LatekVo/angular-messenger/"
-				title="Messenger from scratch"
-				body="Participate in conversations with people from anywhere in the world."
-			/>
-			<Card
-				href="https://github.com/LatekVo/web-chess/"
-				title="Chess from scratch"
-				body="Play chess online with my custom-built chess engine."
-			/>
-		</ul>
+    <section class="section" aria-labelledby="projects-heading">
+      <h2 class="label" id="projects-heading">
+        Side projects
+      </h2>
+      <ul class="rows">
+        {projects.map((p) => (
+          <li>
+            <a class="row" href={p.href}>
+              <span class="row-title">{p.title}</span>
+              <span class="row-body">{p.body}</span>
+              <span class="label row-year">{p.year}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
 
-		<h2>Experience<span class="text-gradient">.</span></h2>
-		<div class="experience-container">
-			<Timeline startYear={2021} gridHeight={84}>
-		</div>
+    <section class="section" aria-labelledby="path-heading">
+      <h2 class="label" id="path-heading">
+        Path
+      </h2>
+      <ol class="path">
+        {path.map((step) => (
+          <li>
+            <span class="label">{step.year}</span>
+            <span>{step.text}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
 
-	</main>
-</Layout>
+    <footer class="section contact" aria-labelledby="contact-heading">
+      <h2 class="label" id="contact-heading">
+        Contact
+      </h2>
+      <div>
+        <a class="mail" href={`mailto:${links.email}`}>
+          {links.email}
+        </a>
+        <p class="elsewhere">
+          <a href={links.github}>GitHub</a>
+          <a href={links.linkedin}>LinkedIn</a>
+          <a href={links.x}>X</a>
+        </p>
+        <p class="label colophon">
+          © {year} Ignacy Łątka · Schibsted Grotesk, Geist Mono · Astro · the
+          disc is a 240 Hz spring
+        </p>
+      </div>
+    </footer>
+  </main>
+</Base>
 
 <style>
-	main {
-		margin: auto;
-		padding: 2rem;
-		width: 800px;
-		max-width: calc(100% - 2rem);
-		color: white;
-		font-size: 20px;
-		line-height: 1.6;
-	}
-	.header {
-		text-align: left;
-		margin-bottom: 35px;
-	}
-	h1 {
-		font-size: 4rem;
-		font-weight: 700;
-		line-height: 1;
-	}
-	h3 {
-		color: grey;
-		font-weight: 500;
-	}
-	.socials {
-		margin-bottom: 30px;
-	}
-	.text-gradient {
-		background-image: var(--accent-gradient);
-		-webkit-background-clip: text;
-		-webkit-text-fill-color: transparent;
-		background-size: 400%;
-		background-position: 0%;
-	}
-	.instructions {
-		margin-bottom: 2rem;
-		border: 1px solid rgba(var(--accent-light), 25%);
-		background: linear-gradient(rgba(var(--accent-dark), 66%), rgba(var(--accent-dark), 33%));
-		padding: 1.5rem;
-		border-radius: 8px;
-	}
-	.instructions code {
-		font-size: 0.8em;
-		font-weight: bold;
-		background: rgba(var(--accent-light), 12%);
-		color: rgb(var(--accent-light));
-		border-radius: 4px;
-		padding: 0.3em 0.4em;
-	}
-	.instructions strong {
-		color: rgb(var(--accent-light));
-	}
-	.projects-container {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(24ch, 1fr));
-		gap: 2rem;
-		padding: 0;
-	}
-	.experience-container {
-		flex: 1;
-		gap: 2rem;
-	}
+  main {
+    padding: 0 var(--gutter);
+  }
+
+  .section {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) minmax(0, 3.2fr);
+    gap: 24px;
+    padding: clamp(48px, 8vw, 112px) 0;
+    border-top: 1px solid var(--faint);
+  }
+  .section > .label {
+    padding-top: 0.35em;
+  }
+  .section > :not(.label) {
+    max-width: 920px;
+  }
+
+  em {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.12em;
+    letter-spacing: 0;
+    line-height: 1;
+  }
+
+  .lede {
+    font-size: clamp(24px, 3.1vw, 40px);
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    font-weight: 450;
+    text-wrap: pretty;
+  }
+
+  /* ---- work ---- */
+
+  .work {
+    display: grid;
+  }
+  .work li + li {
+    border-top: 1px solid var(--faint);
+  }
+  .item {
+    display: grid;
+    gap: 10px;
+    padding: 28px 0;
+  }
+  .work li:first-child .item {
+    padding-top: 0;
+  }
+  .item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .item-title {
+    position: relative;
+    font-size: clamp(24px, 2.6vw, 34px);
+    line-height: 1.1;
+    font-weight: 560;
+    letter-spacing: -0.025em;
+    transition: translate 0.6s var(--spring);
+  }
+  .dot {
+    position: absolute;
+    left: -0.62em;
+    top: 50%;
+    width: 0.32em;
+    height: 0.32em;
+    margin-top: -0.16em;
+    border-radius: 50%;
+    background: var(--disc);
+    scale: 0;
+    transition: scale 0.25s var(--ease-out);
+  }
+  .arrow {
+    display: inline-block;
+    font-weight: 400;
+    color: var(--muted);
+    opacity: 0;
+    translate: -0.2em 0.2em;
+    transition:
+      opacity 0.2s,
+      translate 0.6s var(--spring);
+  }
+  .years {
+    flex: none;
+  }
+  .item-body {
+    color: var(--muted);
+    max-width: 62ch;
+    text-wrap: pretty;
+    transition: color 0.3s;
+  }
+  .item-meta {
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: pre-wrap;
+  }
+
+  @media (hover: hover) {
+    .item:hover .item-title {
+      translate: 0.62em 0;
+    }
+    .item:hover .dot {
+      scale: 1;
+      transition: scale 0.6s var(--spring);
+    }
+    .item:hover .arrow {
+      opacity: 1;
+      translate: 0 0;
+    }
+    .item:hover .item-body {
+      color: var(--fg);
+    }
+  }
+  .item:focus-visible {
+    outline-offset: 8px;
+  }
+
+  /* ---- rows ---- */
+
+  .rows li + li {
+    border-top: 1px solid var(--faint);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.9fr) minmax(0, 2.4fr) auto;
+    align-items: baseline;
+    gap: 24px;
+    padding: 14px 0;
+  }
+  .rows li:first-child .row {
+    padding-top: 0;
+  }
+  .row-title {
+    font-weight: 560;
+  }
+  .row-body {
+    color: var(--muted);
+    transition: color 0.3s;
+  }
+  @media (hover: hover) {
+    .row:hover .row-body {
+      color: var(--fg);
+    }
+  }
+
+  /* ---- path ---- */
+
+  .path {
+    display: grid;
+    gap: 10px;
+  }
+  .path li {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    align-items: baseline;
+  }
+
+  /* ---- contact ---- */
+
+  .contact {
+    padding-bottom: var(--gutter);
+  }
+  .mail {
+    display: inline-block;
+    font-size: clamp(28px, 5.4vw, 72px);
+    line-height: 1;
+    font-weight: 560;
+    letter-spacing: -0.035em;
+    background: linear-gradient(var(--disc), var(--disc)) 0 100% / 0 0.08em
+      no-repeat;
+    transition: background-size 0.5s var(--ease-out);
+    padding-bottom: 0.1em;
+    overflow-wrap: anywhere;
+  }
+  .mail:hover {
+    background-size: 100% 0.08em;
+  }
+  .elsewhere {
+    display: flex;
+    gap: 22px;
+    margin-top: 28px;
+  }
+  .elsewhere a {
+    color: var(--muted);
+    transition: color 0.2s;
+  }
+  .elsewhere a:hover {
+    color: var(--fg);
+  }
+  .colophon {
+    margin-top: clamp(64px, 10vw, 140px);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  @media (max-width: 720px) {
+    .section {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .section > .label {
+      padding-top: 0;
+    }
+    .row {
+      grid-template-columns: 1fr auto;
+      gap: 4px 16px;
+    }
+    .row-body {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .item-title,
+    .arrow,
+    .dot {
+      transition: none;
+    }
+  }
 </style>
