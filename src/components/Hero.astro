@@ -1,0 +1,260 @@
+---
+import frame from "../assets/hero/frame.json";
+import deskLqip from "../assets/hero/desk-lqip.webp?inline";
+import portLqip from "../assets/hero/port-lqip.webp?inline";
+import deskSky from "../assets/hero/desk-sky.svg?inline";
+import portSky from "../assets/hero/port-sky.svg?inline";
+
+interface Props {
+  label: string;
+  // The name is the page's heading on the home page only.
+  nameTag?: "h1" | "p";
+}
+
+const { label, nameTag: Name = "h1" } = Astro.props;
+
+// Every encoded width of a plate, from its files' names (NAME-WIDTH.avif).
+const avifs = import.meta.glob<string>("../assets/hero/*.avif", {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
+const widths = (name: string) =>
+  Object.entries(avifs)
+    .map(([path, url]) => ({
+      w: Number(path.split(`/${name}-`)[1]?.split(".")[0]),
+      url,
+    }))
+    .filter(({ w }) => w)
+    .sort((a, b) => a.w - b.w);
+const srcset = (name: string) =>
+  widths(name)
+    .map(({ w, url }) => `${url} ${w}w`)
+    .join(", ");
+
+// Inline, so the placeholder shows with the first paint and the name's mask
+// can't fail to load: a mask image that fails hides what it masks.
+const plates = [
+  `--desk-px:${frame.desk.px}`,
+  `--desk-py:${frame.desk.py}`,
+  `--port-px:${frame.port.px}`,
+  `--port-py:${frame.port.py}`,
+  `--desk-lqip:url("${deskLqip}")`,
+  `--port-lqip:url("${portLqip}")`,
+  `--desk-sky:url("${deskSky}")`,
+  `--port-sky:url("${portSky}")`,
+].join(";");
+---
+
+<section class="stage" aria-label={label} style={plates}>
+  <picture class="plate" aria-hidden="true">
+    <source
+      media="(max-aspect-ratio: 4/5)"
+      srcset={srcset("port")}
+      sizes="max(100vw, 46.2vh)"
+    />
+    <img
+      srcset={srcset("desk")}
+      sizes="max(100vw, 160vh)"
+      src={widths("desk")[0].url}
+      alt=""
+      fetchpriority="high"
+      onload="this.classList.add('on')"
+    />
+  </picture>
+  <div class="shade" aria-hidden="true"></div>
+  <div class="namewrap">
+    <Name class="name">
+      <span>Ignacy</span> <span>Łątka</span>
+    </Name>
+  </div>
+  <div class="layer">
+    <slot />
+  </div>
+</section>
+
+<style>
+  /* --px/--py: the summit, as fractions of the plate. The plate, its
+     placeholder and the name's mask are all anchored there, so the summit
+     holds its place in the stage at every aspect ratio. The name's top sits
+     --k ems above the summit, which never lies right of the name's point --at
+     ems in (the Ł's stem): further right, the ridge would hide the ogonek. */
+  .stage {
+    --px: var(--desk-px);
+    --py: var(--desk-py);
+    --fit: 5.66;
+    --lh: 1;
+    --k: 0.68;
+    --at: 3.24;
+    --asc: 0.125;
+    --res: calc(var(--gutter) + 90px);
+    --lqip: var(--desk-lqip);
+    --sky: var(--desk-sky);
+    /* the hero is dusk in either scheme */
+    --hero-fg: #f6f5f0;
+    --hero-muted: #c9ccd5;
+    container: stage / size;
+    position: relative;
+    height: 100svh;
+    min-height: 520px;
+    max-height: 1400px;
+    overflow: hidden;
+    isolation: isolate;
+    color: var(--hero-fg);
+    color-scheme: dark;
+  }
+  @media (max-aspect-ratio: 4/5) {
+    .stage {
+      --px: var(--port-px);
+      --py: var(--port-py);
+      --fit: 3.03;
+      --lh: 0.9;
+      --k: 1.61;
+      --at: 0.2;
+      --asc: 0.074;
+      --lqip: var(--port-lqip);
+      --sky: var(--port-sky);
+    }
+  }
+  @media (max-width: 640px) {
+    .stage {
+      --res: calc(var(--gutter) + 126px);
+    }
+  }
+
+  .plate,
+  .plate img,
+  .shade,
+  .namewrap,
+  .layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .plate {
+    display: block;
+    background: #2a3048 var(--lqip) calc(var(--px) * 100%)
+      calc(var(--py) * 100%) / cover no-repeat;
+  }
+  .plate img {
+    display: block;
+    object-fit: cover;
+    object-position: calc(var(--px) * 100%) calc(var(--py) * 100%);
+    transition: opacity 0.8s linear;
+  }
+  /* With scripts, the plate fades in over its placeholder once loaded. */
+  :global(.js) .plate img:not(.on) {
+    opacity: 0;
+  }
+  /* film grain */
+  .plate::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: 0.4;
+    mix-blend-mode: overlay;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  /* A darker sky behind the intro, and the cloud sea settling into the page:
+     solid under the bottom line of text (--sea), then an eased ramp. */
+  .shade {
+    --sea: calc(var(--gutter) + 28px);
+    z-index: 1;
+    background:
+      linear-gradient(rgb(10 12 17 / 0.42), rgb(10 12 17 / 0) 34%),
+      linear-gradient(
+        to top,
+        var(--bg) var(--sea),
+        color-mix(in srgb, var(--bg) 90%, transparent) calc(var(--sea) + 3.2cqh),
+        color-mix(in srgb, var(--bg) 65%, transparent) calc(var(--sea) + 6.4cqh),
+        color-mix(in srgb, var(--bg) 35%, transparent) calc(var(--sea) + 9.6cqh),
+        color-mix(in srgb, var(--bg) 10%, transparent)
+          calc(var(--sea) + 12.8cqh),
+        transparent calc(var(--sea) + 16cqh)
+      );
+  }
+
+  /* The name hangs in the sky behind the summit: the skyline masks it. */
+  .namewrap {
+    z-index: 2;
+    mask: var(--sky) calc(var(--px) * 100%) calc(var(--py) * 100%) / cover
+      no-repeat;
+  }
+  /* As large as fits between the gutters (--fit: its width in ems) with --at
+     over the summit, and without its ascenders (--asc ems below its top)
+     reaching the --res reserved at the top. */
+  .name {
+    --fs: min(
+      (100cqw - 2 * var(--gutter)) / var(--fit),
+      ((1 - var(--px)) * 100cqw - var(--gutter)) / (var(--fit) - var(--at)),
+      (var(--py) * 100cqh - var(--res)) / (var(--k) - var(--asc))
+    );
+    position: absolute;
+    left: max(
+      var(--gutter) - 0.04 * var(--fs),
+      var(--px) * 100cqw - var(--at) * var(--fs)
+    );
+    top: calc(var(--py) * 100% - var(--k) * var(--fs));
+    font-size: var(--fs);
+    font-weight: 620;
+    line-height: var(--lh);
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+  @media (max-aspect-ratio: 4/5) {
+    .name span {
+      display: block;
+    }
+  }
+
+  .layer {
+    z-index: 3;
+    padding: var(--gutter);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .layer > :global(*) {
+    pointer-events: auto;
+  }
+
+  /* Narrower (a phone zoomed in), the sky can't hold the intro above the
+     name: they stack in flow over the plate instead, which a veil keeps
+     legible wherever they land. */
+  @media (max-width: 319.98px) {
+    .shade {
+      background-color: rgb(10 12 17 / 0.65);
+    }
+    .stage {
+      container-type: inline-size;
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+      height: auto;
+      max-height: none;
+      padding: var(--gutter);
+    }
+    .layer {
+      display: contents;
+    }
+    .layer > :global(*) {
+      position: relative;
+      z-index: 3;
+    }
+    .layer > :global(:first-child) {
+      order: -1;
+    }
+    .namewrap {
+      position: relative;
+      flex: 1;
+      height: auto;
+      mask: none;
+    }
+    .name {
+      position: static;
+      font-size: calc((100cqw - 2 * var(--gutter)) / var(--fit));
+    }
+  }
+</style>

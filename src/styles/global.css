@@ -1,10 +1,11 @@
 :root {
-  --bg: #0e0e0d;
-  --fg: #ededeb;
-  --muted: #8f8f8a;
-  --faint: #2a2a28;
-  --disc: #e4ff3a;
-  --disc-ink: #0e0e0d;
+  --bg: #0a0c11;
+  --fg: #eeede8;
+  --muted: #979ba6;
+  --faint: #1f232c;
+  /* alpenglow, the light on the summit */
+  --accent: #f2b8a6;
+  --accent-ink: #14100f;
 
   --sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
@@ -46,12 +47,12 @@
 
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #f1f0ec;
-    --fg: #121211;
-    --muted: #63635e;
-    --faint: #d9d8d2;
-    --disc: #2b2bff;
-    --disc-ink: #f1f0ec;
+    --bg: #f0eff2;
+    --fg: #14151a;
+    --muted: #5c606b;
+    --faint: #d9d9e0;
+    --accent: #a9452f;
+    --accent-ink: #f0eff2;
     color-scheme: light;
   }
 }
@@ -79,6 +80,7 @@ body {
   font-family: var(--sans);
   font-size: 17px;
   line-height: 1.55;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -111,8 +113,8 @@ a {
 }
 
 ::selection {
-  background: var(--disc);
-  color: var(--disc-ink);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .label {

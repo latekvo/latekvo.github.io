@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import Stage from "../components/Stage.astro";
+import Hero from "../components/Hero.astro";
 import { links, path, projects, work } from "../data/site";
 import { getStats } from "../lib/stats";
 
@@ -12,7 +12,37 @@ const year = new Date().getFullYear();
   title="Ignacy Łątka"
   description="Software engineer at Software Mansion. React Native Gesture Handler, Argent, Radon IDE: how apps feel under a finger, and how AI agents drive them."
 >
-  <Stage />
+  <Hero label="Introduction">
+    <div class="top">
+      <p class="intro">
+        Software engineer at{" "}
+        <a class="link" href={links.swm}>
+          Software Mansion
+        </a>
+        .<br />
+        <span class="muted">
+          I make apps feel right under your finger, and teach AI agents to drive
+          them.
+        </span>
+      </p>
+      <nav class="social" aria-label="Elsewhere">
+        <a class="link" href={links.github}>
+          GitHub
+        </a>
+        <a class="link" href={links.linkedin}>
+          LinkedIn
+        </a>
+        <a class="link" href={links.x}>
+          X
+        </a>
+      </nav>
+    </div>
+    <div class="bottom">
+      <a class="label down" href="#work">
+        Work ↓
+      </a>
+    </div>
+  </Hero>
 
   <main id="work">
     <section class="section lede-section" aria-labelledby="now">
@@ -99,7 +129,7 @@ const year = new Date().getFullYear();
         </p>
         <p class="label colophon">
           © {year} Ignacy Łątka · Schibsted Grotesk, Geist Mono · Astro · the
-          disc is a 240 Hz spring
+          mountain was grown by simulated erosion
         </p>
       </div>
     </footer>
@@ -107,6 +137,63 @@ const year = new Date().getFullYear();
 </Base>
 
 <style>
+  /* ---- hero layer ---- */
+
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .intro {
+    max-width: 36ch;
+    text-wrap: pretty;
+  }
+  .muted {
+    color: var(--hero-muted);
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.2s;
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+  .social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    flex: none;
+  }
+  .bottom {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .down {
+    transition: color 0.2s;
+  }
+  .down:hover {
+    color: var(--fg);
+  }
+  @media (max-width: 640px) {
+    .top {
+      flex-direction: column;
+      gap: 14px;
+    }
+    .social {
+      order: -1;
+    }
+  }
+  @media (max-aspect-ratio: 4/5) {
+    .bottom {
+      justify-content: flex-start;
+    }
+  }
+
   main {
     padding: 0 var(--gutter);
   }
@@ -117,6 +204,10 @@ const year = new Date().getFullYear();
     gap: 24px;
     padding: clamp(48px, 8vw, 112px) 0;
     border-top: 1px solid var(--faint);
+  }
+  /* the hero fades into the page; a rule there would read as a seam */
+  .section:first-child {
+    border-top: 0;
   }
   .section > .label {
     padding-top: 0.35em;
@@ -141,17 +232,22 @@ const year = new Date().getFullYear();
     font-weight: 450;
     text-wrap: pretty;
   }
+  .lede em {
+    color: var(--accent);
+  }
 
   /* ---- work ---- */
 
   .work {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .work li + li {
     border-top: 1px solid var(--faint);
   }
   .item {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
     padding: 28px 0;
   }
@@ -160,9 +256,10 @@ const year = new Date().getFullYear();
   }
   .item-head {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 16px;
+    gap: 4px 16px;
   }
   .item-title {
     position: relative;
@@ -180,7 +277,7 @@ const year = new Date().getFullYear();
     height: 0.32em;
     margin-top: -0.16em;
     border-radius: 50%;
-    background: var(--disc);
+    background: var(--accent);
     scale: 0;
     transition: scale 0.25s var(--ease-out);
   }
@@ -265,7 +362,7 @@ const year = new Date().getFullYear();
   }
   .path li {
     display: grid;
-    grid-template-columns: 64px 1fr;
+    grid-template-columns: 64px minmax(0, 1fr);
     align-items: baseline;
   }
 
@@ -285,7 +382,7 @@ const year = new Date().getFullYear();
     line-height: 1;
     font-weight: 560;
     letter-spacing: -0.035em;
-    background: linear-gradient(var(--disc), var(--disc)) 0 100% / 0 0.08em
+    background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 0.08em
       no-repeat;
     transition: background-size 0.5s var(--ease-out);
     padding-bottom: 0.1em;
@@ -295,7 +392,8 @@ const year = new Date().getFullYear();
   }
   .elsewhere {
     display: flex;
-    gap: 22px;
+    flex-wrap: wrap;
+    gap: 0 22px;
     margin-top: 28px;
   }
   .elsewhere a {
@@ -313,14 +411,14 @@ const year = new Date().getFullYear();
 
   @media (max-width: 720px) {
     .section {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       gap: 20px;
     }
     .section > .label {
       padding-top: 0;
     }
     .row {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 4px 16px;
     }
     .row-body {
