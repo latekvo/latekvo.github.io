@@ -16,6 +16,7 @@
 import glob
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -101,44 +102,48 @@ def favicon(sky, sx, sy):
 
 
 frame = {}
-for name, (target, widths, lqip) in PLATES.items():
-    plate = Image.open(os.path.join(sys.argv[1], f"{name}.png")).convert("RGB")
-    sky = np.asarray(Image.open(os.path.join(sys.argv[1], f"{name}-sky.webp")))
-    sky = sky[..., 3].astype(np.float64) / 255
-    H, W = sky.shape
-    # the summit: the skyline's highest point
-    sx = int(np.argmin(sky.sum(axis=0))) + 0.5
-    sy = sky.sum(axis=0).min()
-    if name == "desk":
-        with open(os.path.join(ROOT, "public/favicon.svg"), "w") as f:
-            f.write(favicon(sky, sx, sy))
-    x0 = round((sx - target * W) / (1 - target))
-    if x0 < 0:
-        sys.exit(f"{name}: the summit lies left of SUMMIT_X")
-    w, h = W - x0, round((W - x0) * H / W)
-    y0 = round(sy - sy / H * h)
-    plate, sky = plate.crop((x0, y0, W, y0 + h)), sky[y0 : y0 + h, x0:]
-    frame[name] = {"px": round((sx - x0) / w, 4), "py": round(float(sy - y0) / h, 4)}
+with tempfile.TemporaryDirectory() as stage:
+    for name, (target, widths, lqip) in PLATES.items():
+        plate = Image.open(os.path.join(sys.argv[1], f"{name}.png")).convert("RGB")
+        sky = np.asarray(Image.open(os.path.join(sys.argv[1], f"{name}-sky.webp")))
+        sky = sky[..., 3].astype(np.float64) / 255
+        H, W = sky.shape
+        # the summit: the skyline's highest point
+        sx = int(np.argmin(sky.sum(axis=0))) + 0.5
+        sy = sky.sum(axis=0).min()
+        if name == "desk":
+            with open(os.path.join(stage, "favicon.svg"), "w") as f:
+                f.write(favicon(sky, sx, sy))
+        x0 = round((sx - target * W) / (1 - target))
+        if x0 < 0:
+            sys.exit(f"{name}: the summit lies left of SUMMIT_X")
+        w, h = W - x0, round((W - x0) * H / W)
+        y0 = round(sy - sy / H * h)
+        plate, sky = plate.crop((x0, y0, W, y0 + h)), sky[y0 : y0 + h, x0:]
+        frame[name] = {"px": round((sx - x0) / w, 4), "py": round(float(sy - y0) / h, 4)}
 
-    # Hero.astro ships every AVIF here.
-    for old in glob.glob(os.path.join(OUT, f"{name}-*.avif")):
-        os.remove(old)
-    with tempfile.TemporaryDirectory() as tmp:
+        png = os.path.join(stage, "plate.png")
         for width in widths + [w]:
-            png = os.path.join(tmp, "plate.png")
             plate.resize((width, round(width * h / w)), Image.LANCZOS).save(png)
-            avif = os.path.join(OUT, f"{name}-{width}.avif")
+            avif = os.path.join(stage, f"{name}-{width}.avif")
             subprocess.run(
                 ["avifenc", "-q", "60", "-s", "2", "-d", "10", "-y", "420", png, avif],
                 check=True,
                 capture_output=True,
             )
-    # near enough the plate's aspect ratio to crop alike
-    plate.resize(lqip, Image.BOX).save(os.path.join(OUT, f"{name}-lqip.webp"), quality=90, method=6)
-    with open(os.path.join(OUT, f"{name}-sky.svg"), "w") as f:
-        f.write(sky_svg(sky))
-    print(name, f"crop {w}x{h}+{x0}+{y0}", frame[name])
+        os.remove(png)
+        # near enough the plate's aspect ratio to crop alike
+        plate.resize(lqip, Image.BOX).save(os.path.join(stage, f"{name}-lqip.webp"), quality=90, method=6)
+        with open(os.path.join(stage, f"{name}-sky.svg"), "w") as f:
+            f.write(sky_svg(sky))
+        print(name, f"crop {w}x{h}+{x0}+{y0}", frame[name])
 
-with open(os.path.join(OUT, "frame.json"), "w") as f:
-    json.dump(frame, f, indent=2)
-    f.write("\n")
+    with open(os.path.join(stage, "frame.json"), "w") as f:
+        json.dump(frame, f, indent=2)
+        f.write("\n")
+    # All built: replace the old outputs. Hero.astro ships every AVIF in OUT.
+    for old in glob.glob(os.path.join(OUT, "*.avif")):
+        os.remove(old)
+    shutil.move(os.path.join(stage, "favicon.svg"), os.path.join(ROOT, "public/favicon.svg"))
+    for f in os.listdir(stage):
+        shutil.move(os.path.join(stage, f), os.path.join(OUT, f))

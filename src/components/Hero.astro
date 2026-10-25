@@ -59,15 +59,9 @@ const plates = [
       src={widths("desk")[0].url}
       alt=""
       fetchpriority="high"
-      onload="this.classList.add('on')"
+      onload="this.dataset.plate = /\/port-/.test(this.currentSrc) ? 'port' : 'desk'"
     />
   </picture>
-  <script is:inline>
-    // A rotation switches plates: show the placeholder until the other loads.
-    matchMedia("(max-aspect-ratio: 4/5)").addEventListener("change", () =>
-      document.querySelector(".plate img").classList.remove("on"),
-    );
-  </script>
   <div class="shade" aria-hidden="true"></div>
   <div class="namewrap">
     <Name class="name">
@@ -102,7 +96,9 @@ const plates = [
     container: stage / size;
     position: relative;
     height: 100svh;
-    min-height: 520px;
+    /* The plate scales with the width, so a very wide stage outgrows the
+       screen (up to 1.5x) rather than shrink the name beside the summit. */
+    min-height: clamp(520px, min(32vw, 150svh), 1400px);
     max-height: 1400px;
     overflow: hidden;
     isolation: isolate;
@@ -149,10 +145,20 @@ const plates = [
     object-position: calc(var(--px) * 100%) calc(var(--py) * 100%);
     transition: opacity 0.8s linear;
   }
-  /* With scripts, the plate fades in over its placeholder once loaded. */
-  :global(.js) .plate img:not(.on) {
-    opacity: 0;
-    transition: none;
+  /* With scripts, the plate shows once loaded, fading in over its
+     placeholder, and only while it is this orientation's plate: a rotation
+     shows the placeholder until the other plate loads. */
+  @media not all and (max-aspect-ratio: 4/5) {
+    :global(.js) .plate img:not([data-plate="desk"]) {
+      opacity: 0;
+      transition: none;
+    }
+  }
+  @media (max-aspect-ratio: 4/5) {
+    :global(.js) .plate img:not([data-plate="port"]) {
+      opacity: 0;
+      transition: none;
+    }
   }
   /* film grain */
   .plate::after {
@@ -225,6 +231,17 @@ const plates = [
   }
   .layer > :global(*) {
     pointer-events: auto;
+  }
+
+  /* Forced colours can't adjust the picture, so it goes: the name, unmasked,
+     and the focus rings sit on the system canvas. */
+  @media (forced-colors: active) {
+    .plate {
+      display: none;
+    }
+    .namewrap {
+      mask: none;
+    }
   }
 
   /* Narrower (a phone zoomed in), the sky can't hold the intro above the
