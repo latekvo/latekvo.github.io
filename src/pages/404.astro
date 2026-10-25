@@ -57,7 +57,12 @@ import Base from "../layouts/Base.astro";
   }
   .digits {
     display: block;
-    font-size: calc((100cqw - 2 * var(--gutter)) / 1.6);
+    /* "404" is 1.6em wide and 0.8em tall; fit both, leaving room for the
+       heading. */
+    font-size: min(
+      (100cqw - 2 * var(--gutter)) / 1.6,
+      (100cqh - 2 * var(--gutter) - 64px) / 0.8
+    );
     font-weight: 620;
     line-height: 0.8;
     letter-spacing: -0.05em;

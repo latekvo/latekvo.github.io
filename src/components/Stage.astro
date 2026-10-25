@@ -159,6 +159,11 @@ const anchors = [0, 1, 2, 3, 4];
     overflow: hidden;
     background: var(--disc);
   }
+  @media (forced-colors: active) {
+    .face {
+      border: 2px solid CanvasText;
+    }
+  }
   .hit {
     padding: 0;
     border: 0;
@@ -167,7 +172,8 @@ const anchors = [0, 1, 2, 3, 4];
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
   }
-  .hit:active {
+  /* Not :active: cancelling mousedown stops Firefox applying it. */
+  .hit.grabbing {
     cursor: grabbing;
   }
   .hit:focus-visible {

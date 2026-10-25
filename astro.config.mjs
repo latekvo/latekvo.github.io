@@ -6,7 +6,7 @@ export default defineConfig({
   build: { inlineStylesheets: "always" },
   env: {
     schema: {
-      // Optional: lifts the GitHub API rate limit for the build-time stats.
+      // Lifts the GitHub API rate limit for the build-time stats.
       GITHUB_TOKEN: envField.string({
         context: "server",
         access: "secret",

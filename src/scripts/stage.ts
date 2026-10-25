@@ -28,7 +28,7 @@ interface Swipe {
   target: number;
 }
 
-// Index of the snap point the agent's opening swipe lands on (over "Ig").
+// The snap point over "Ig".
 const FIRST_SWIPE_TO = 3;
 
 const SNAP: Spring = { stiffness: 220, damping: 21 };
@@ -40,8 +40,8 @@ const STEP = 1 / 240;
 const ACTIVATE_PX = 4;
 const VELOCITY_WINDOW_MS = 90;
 const STALE_RELEASE_MS = 60;
-// Seconds of travel a release velocity is projected over when picking the snap
-// point, so a flick lands where it's thrown rather than where the finger lifts.
+// Seconds a release velocity is projected ahead to pick the snap point, so a
+// flick lands where it's thrown.
 const PROJECTION_S = 0.24;
 const AGENT_FIRST_MS = 900;
 const AGENT_IDLE_MS = 6000;
@@ -305,6 +305,7 @@ export function mountStage(stage: HTMLElement) {
     if (e.button !== 0 || grab?.kind === "human") return;
     cancelAgent();
     hit.setPointerCapture(e.pointerId);
+    hit.classList.add("grabbing");
     begin("human", local(e), e.timeStamp, e.pointerId);
     say("you", "Pan  BEGAN");
   });
@@ -324,6 +325,7 @@ export function mountStage(stage: HTMLElement) {
 
   const release = (e: PointerEvent) => {
     if (grab?.kind !== "human" || grab.pointerId !== e.pointerId) return;
+    hit.classList.remove("grabbing");
     end(e.timeStamp);
     holdAgent(AGENT_IDLE_MS);
   };
@@ -399,7 +401,6 @@ export function mountStage(stage: HTMLElement) {
   const canAgentAct = () =>
     !calm() && visible && !document.hidden && !grab && !swipe;
 
-  // Waits out any hold set by human input.
   function scheduleAgent(ms: number) {
     clearTimeout(agentTimer);
     const wait = Math.max(ms, agentAfter - performance.now());
@@ -434,9 +435,8 @@ export function mountStage(stage: HTMLElement) {
   let acted = 0;
   let lastWasTap = false;
 
-  // Timers can fire a fraction of a millisecond early, so a hold that hasn't
-  // quite run out is waited out again. Any other blocker (a hidden tab,
-  // scrolling away, a human gesture, reduced motion) reschedules when it clears.
+  // Timers can fire slightly early, so an unexpired hold is waited out again.
+  // Other blockers reschedule when they clear.
   function agentAct() {
     if (performance.now() < agentAfter) return scheduleAgent(1);
     if (!canAgentAct()) return;
@@ -460,7 +460,6 @@ export function mountStage(stage: HTMLElement) {
       }, TAP_MS);
       return;
     }
-    // The opening move carries the disc onto the other half of the name.
     const choices = anchors.map((_, i) => i).filter((i) => i !== target);
     const next =
       acted === 1 && target !== FIRST_SWIPE_TO
