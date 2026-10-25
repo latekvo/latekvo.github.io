@@ -1,8 +1,8 @@
 # Writes the hero's plates to src/assets/hero.
 #   python3 tools/hero/build.py MASTER_DIR   (needs numpy, Pillow and avifenc)
-# MASTER_DIR holds desk.png (2880x1800) and port.png (1170x2532), lossless
-# frames of the eroded prototype on the lookdev-landscape branch, and
-# desk-sky.webp and port-sky.webp, their sky coverage as alpha.
+# MASTER_DIR is eroded/master on the lookdev-landscape branch: desk.png
+# (2880x1800) and port.png (1170x2532), the eroded prototype's lossless frames,
+# and desk-sky.webp and port-sky.webp, their sky coverage as alpha.
 #
 # Each plate is cropped, at its aspect ratio and keeping its summit's height,
 # so the summit lands SUMMIT_X across: under the Ł's stem, where the ridge can
@@ -10,9 +10,10 @@
 #   NAME-WIDTH.avif  the plate at each srcset width, the largest its own
 #   NAME-lqip.webp   a placeholder the page inlines until the AVIF arrives
 #   NAME-sky.svg     the sky as a vector mask, which puts the name behind the
-#                    massif; inlined, as a mask image that fails hides the name
+#                    massif
 # and frame.json, where the summit sits in each plate; and public/favicon.svg,
 # the desk plate's summit.
+import glob
 import json
 import os
 import subprocess
@@ -112,11 +113,16 @@ for name, (target, widths, lqip) in PLATES.items():
         with open(os.path.join(ROOT, "public/favicon.svg"), "w") as f:
             f.write(favicon(sky, sx, sy))
     x0 = round((sx - target * W) / (1 - target))
+    if x0 < 0:
+        sys.exit(f"{name}: the summit lies left of SUMMIT_X")
     w, h = W - x0, round((W - x0) * H / W)
     y0 = round(sy - sy / H * h)
     plate, sky = plate.crop((x0, y0, W, y0 + h)), sky[y0 : y0 + h, x0:]
     frame[name] = {"px": round((sx - x0) / w, 4), "py": round(float(sy - y0) / h, 4)}
 
+    # Hero.astro ships every AVIF here.
+    for old in glob.glob(os.path.join(OUT, f"{name}-*.avif")):
+        os.remove(old)
     with tempfile.TemporaryDirectory() as tmp:
         for width in widths + [w]:
             png = os.path.join(tmp, "plate.png")
@@ -127,7 +133,7 @@ for name, (target, widths, lqip) in PLATES.items():
                 check=True,
                 capture_output=True,
             )
-    # Its own aspect ratio is close enough to the plate's that it crops alike.
+    # near enough the plate's aspect ratio to crop alike
     plate.resize(lqip, Image.BOX).save(os.path.join(OUT, f"{name}-lqip.webp"), quality=90, method=6)
     with open(os.path.join(OUT, f"{name}-sky.svg"), "w") as f:
         f.write(sky_svg(sky))

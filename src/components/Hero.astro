@@ -7,7 +7,7 @@ import portSky from "../assets/hero/port-sky.svg?inline";
 
 interface Props {
   label: string;
-  // The name is the page's heading on the home page only.
+  // "p" on pages with their own h1
   nameTag?: "h1" | "p";
 }
 
@@ -32,8 +32,8 @@ const srcset = (name: string) =>
     .map(({ w, url }) => `${url} ${w}w`)
     .join(", ");
 
-// Inline, so the placeholder shows with the first paint and the name's mask
-// can't fail to load: a mask image that fails hides what it masks.
+// Inlined: the placeholder paints first, and the mask can't fail to load (a
+// failed mask image hides the name).
 const plates = [
   `--desk-px:${frame.desk.px}`,
   `--desk-py:${frame.desk.py}`,
@@ -62,6 +62,12 @@ const plates = [
       onload="this.classList.add('on')"
     />
   </picture>
+  <script is:inline>
+    // A rotation switches plates: show the placeholder until the other loads.
+    matchMedia("(max-aspect-ratio: 4/5)").addEventListener("change", () =>
+      document.querySelector(".plate img").classList.remove("on"),
+    );
+  </script>
   <div class="shade" aria-hidden="true"></div>
   <div class="namewrap">
     <Name class="name">
@@ -92,7 +98,7 @@ const plates = [
     --sky: var(--desk-sky);
     /* the hero is dusk in either scheme */
     --hero-fg: #f6f5f0;
-    --hero-muted: #c9ccd5;
+    --hero-muted: #d0d3db;
     container: stage / size;
     position: relative;
     height: 100svh;
@@ -146,6 +152,7 @@ const plates = [
   /* With scripts, the plate fades in over its placeholder once loaded. */
   :global(.js) .plate img:not(.on) {
     opacity: 0;
+    transition: none;
   }
   /* film grain */
   .plate::after {
@@ -162,7 +169,7 @@ const plates = [
     --sea: calc(var(--gutter) + 28px);
     z-index: 1;
     background:
-      linear-gradient(rgb(10 12 17 / 0.42), rgb(10 12 17 / 0) 34%),
+      linear-gradient(rgb(10 12 17 / 0.42), rgb(10 12 17 / 0) max(34%, 300px)),
       linear-gradient(
         to top,
         var(--bg) var(--sea),
@@ -254,7 +261,7 @@ const plates = [
     }
     .name {
       position: static;
-      font-size: calc((100cqw - 2 * var(--gutter)) / var(--fit));
+      font-size: calc(100cqw / var(--fit));
     }
   }
 </style>

@@ -11,10 +11,12 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 const page = await browser.newPage({
   viewport: { width: 1200, height: 630 },
   colorScheme: "dark",
-  reducedMotion: "reduce",
 });
 await page.goto(process.argv[2], { waitUntil: "networkidle" });
-await page.waitForFunction(() => document.querySelector(".plate img.on"));
+// the plate fully faded in
+await page.waitForFunction(
+  () => getComputedStyle(document.querySelector(".plate img")).opacity === "1",
+);
 await page.addStyleTag({
   content:
     ".layer, .shade { visibility: hidden } .stage { --res: 0px !important }",

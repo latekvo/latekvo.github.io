@@ -3,7 +3,7 @@
   --fg: #eeede8;
   --muted: #979ba6;
   --faint: #1f232c;
-  /* alpenglow, the light on the summit */
+  /* the summit's alpenglow */
   --accent: #f2b8a6;
   --accent-ink: #14100f;
 
@@ -107,7 +107,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--fg);
+  outline: 2px solid currentColor;
   outline-offset: 3px;
   border-radius: 2px;
 }
