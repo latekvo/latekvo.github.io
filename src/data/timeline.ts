@@ -270,6 +270,42 @@ export const periods: Period[] = [
 
 export const items: Item[] = [
   {
+    id: "pi-calculator",
+    lane: "primary",
+    title: "3blue-1brown-pi-calculator",
+    short: "Pi from collisions",
+    date: "2021-03",
+    text: "A school physics project in Rust after 3Blue1Brown's colliding blocks: a light block between a wall and one 100<sup>d</sup> times heavier, where the number of elastic collisions spells out pi. Set to five digits, it draws all 314,159 of them in ASCII.",
+    links: [
+      {
+        label: "GitHub",
+        url: "https://github.com/latekvo/3blue-1brown-pi-calculator",
+      },
+    ],
+    images: [
+      {
+        src: "/media/pi-calculator/output.webp",
+        alt: "Excerpts of terminal output: rows of dots with a small block drawn as ))))) and a large block as (((((, the large block pushing toward the wall while the Kolizje counter climbs from 0 to 314159, ending with the line Finalna liczba kolizji: 314159",
+        caption: "Excerpts from one run with five digits set",
+      },
+    ],
+  },
+  {
+    id: "js-render",
+    lane: "primary",
+    title: "js-render",
+    date: "2021-06",
+    text: "A wireframe cube spinning on an HTML canvas for IT class, in plain JavaScript, with the yaw, pitch and roll rotation matrix multiplied out by hand and a perspective divide for depth.",
+    links: [{ label: "GitHub", url: "https://github.com/latekvo/js-render" }],
+    images: [
+      {
+        src: "/media/js-render/cube.webp",
+        alt: "A wireframe cube with diagonal edges drawn in thin black lines on a white canvas, under the Polish heading Renderowanie sześcianu 3D on a grey page",
+        caption: "Running in Chromium, November 2026",
+      },
+    ],
+  },
+  {
     id: "web-chess",
     kind: "event",
     lane: "primary",
@@ -312,6 +348,20 @@ export const items: Item[] = [
         src: "/media/technikum/clock.webp",
         alt: "Web page on a striped beige background showing 'wtorek, 19 września 2023', the time 10:10:08 and an analog clock",
         caption: "Date and clock page, web class, September 2023",
+      },
+    ],
+  },
+  {
+    id: "cog-toy",
+    lane: "primary",
+    title: "Cog Toy",
+    date: "2023-09",
+    text: "A school assignment in plain JavaScript: each click adds a cog sized to mesh with its nearest neighbour, turning at the tooth ratio in the opposite direction.",
+    images: [
+      {
+        src: "/media/cog-toy/gears.webp",
+        alt: "Five black cogs of different sizes meshed together on a white page, with an Add New button between them",
+        caption: "The lower and right cogs were added by clicking",
       },
     ],
   },
@@ -693,6 +743,17 @@ export const items: Item[] = [
     ],
   },
   {
+    id: "oi-2023",
+    lane: "secondary",
+    kind: "event",
+    title: "Olympiad in Informatics, stage I",
+    short: "Informatics Olympiad",
+    date: "2023-10",
+    end: "2023-11",
+    text: "My C++ solutions to the first stage of the 31st Polish Olympiad in Informatics, written over the month-long round, several of them in more than one version.",
+    links: [{ label: "GitHub", url: "https://github.com/latekvo/oioioi-2023" }],
+  },
+  {
     id: "virtual-museum",
     kind: "event",
     lane: "secondary",
@@ -781,6 +842,24 @@ export const items: Item[] = [
     ],
   },
   {
+    id: "smaller-projects",
+    lane: "tertiary",
+    title: "Smaller-Projects",
+    date: "2021-01",
+    end: "2021-04",
+    text: "Early terminal programs in C++ and Rust: Snake and Sokoban on raw termios input, an ASCII plotter for complexity curves and trig functions, and a grid line-of-sight tracer.",
+    links: [
+      { label: "GitHub", url: "https://github.com/latekvo/Smaller-Projects" },
+    ],
+    images: [
+      {
+        src: "/media/smaller-projects/cosine-plot.webp",
+        alt: "Terminal output of the function plotter: a cosine wave drawn in asterisks across an 80 by 40 grid of backtick dots, with row numbers 0 to 39 on the left and the label 2: 1: cos(n) underneath",
+        caption: "The ASCII plotter drawing cos(n), run in November 2026",
+      },
+    ],
+  },
+  {
     id: "evolution",
     lane: "tertiary",
     title: "evolution-algo",
@@ -805,6 +884,21 @@ export const items: Item[] = [
     ],
   },
   {
+    id: "armbot",
+    lane: "tertiary",
+    title: "armBot",
+    date: "2021-02",
+    text: "A Discord bot in Rust on serenity 0.8, with a prefix-based command parser and Polish help, info, source and change-prefix commands; a timed poll command was started but left as a stub.",
+  },
+  {
+    id: "turmoil",
+    lane: "tertiary",
+    title: "turmoil",
+    date: "2021-05",
+    end: "2021-07",
+    text: "The front end of a compiled language I designed, with Rust-like syntax: keyword, type and operator tables, a hand-written binary search tree for lookups, and a lexer that splits source into labelled tokens. It stopped before code generation.",
+  },
+  {
     id: "plain-sight",
     lane: "tertiary",
     title: "plain-sight",
@@ -822,6 +916,44 @@ export const items: Item[] = [
         alt: "Three panels: the carrier photo with the text hidden, its noisy lowest-bit plane before encoding, and the mostly black lowest-bit plane after",
         caption:
           "Lowest bits before and after: the tool clears them, then writes the message bits",
+      },
+    ],
+  },
+  {
+    id: "uniform-flood",
+    lane: "tertiary",
+    title: "sfml-uniform-flood",
+    short: "uniform-flood",
+    date: "2021-09",
+    text: "A flood-fill simulation in C++ with SFML on a 50 by 50 grid: water spreads from one corner a tile per frame, flows around a walled room, and the tiles it never reached are marked as dry interior. The room's door is its own object that re-runs the fill when toggled.",
+    links: [
+      { label: "GitHub", url: "https://github.com/latekvo/sfml-uniform-flood" },
+    ],
+    images: [
+      {
+        src: "/media/uniform-flood/wavefront.webp",
+        alt: "Square tile grid: blue-grey water covers the upper left, a diagonal line of yellow updating tiles crosses the grid, mint tiles not yet reached fill the lower right, and a dark-walled square room with a door on its left side sits in the middle",
+        caption: "Water spreading past the room, one tile per frame",
+      },
+      {
+        src: "/media/uniform-flood/filled.webp",
+        alt: "The same grid fully covered in blue-grey water except the dark-walled room, whose interior is light grey",
+        caption: "Finished fill: the room is marked dry",
+      },
+    ],
+  },
+  {
+    id: "triaflux",
+    lane: "tertiary",
+    title: "triaflux",
+    date: "2021-09",
+    text: "An SFML visualisation that precomputes about 44,000 triangles with one angle of 90° or more, in 0.3° steps, and plots how far each one's centroid sits from its orthocenter. Two of its four planned panels were finished.",
+    links: [{ label: "GitHub", url: "https://github.com/latekvo/triaflux" }],
+    images: [
+      {
+        src: "/media/triaflux/graph.webp",
+        alt: "Black panel with blue axes and a white curve that drops steeply from 36.28 at the left edge and flattens along the horizontal axis, with a small white triangle marker below the axis",
+        caption: "Centroid-to-orthocenter distance across one sweep",
       },
     ],
   },
@@ -948,7 +1080,7 @@ export const items: Item[] = [
       {
         src: "/media/jet-engine/flame.webp",
         alt: "The printed engine on a desk firing a long orange and blue flame from its exhaust end while a hand holds the gas canister that feeds it",
-        caption: "Fire test, June 2024",
+        caption: "Flame run, June 2024",
       },
       {
         src: "/media/jet-engine/cutaway.webp",
@@ -964,7 +1096,7 @@ export const items: Item[] = [
       {
         src: "/media/jet-engine/run.webp",
         alt: "Looping clip of the engine on the desk throwing a flame that flares up and dies down",
-        caption: "Fire test clip, June 2024",
+        caption: "Flame run clip, June 2024",
       },
       {
         src: "/media/jet-engine/stack.webp",
@@ -974,7 +1106,7 @@ export const items: Item[] = [
       {
         src: "/media/jet-engine/stand.webp",
         alt: "The assembled blue and white engine screwed to a plywood sled with blue printed brackets, a metal can fitted at the exhaust end",
-        caption: "Assembled on its test sled",
+        caption: "Assembled on its wooden sled",
       },
       {
         src: "/media/jet-engine/rotor.webp",
@@ -989,7 +1121,7 @@ export const items: Item[] = [
       {
         src: "/media/jet-engine/flame-burst.webp",
         alt: "A burst of orange flame from the engine's exhaust in a dark room",
-        caption: "Fire test in the dark, June 2024",
+        caption: "Flame run in the dark, June 2024",
       },
     ],
     milestones: [
@@ -1001,7 +1133,7 @@ export const items: Item[] = [
       },
       {
         date: "2024-06",
-        label: "Jet engine fire test",
+        label: "Mock-up flame run",
         text: "A gas flame run through the finished mock-up on its wooden sled, then entered into a competition.",
         images: [0, 3, 8, 7, 5],
       },
@@ -1140,6 +1272,20 @@ export const items: Item[] = [
         label: "Resume screening",
         text: "Resumes parsed into structured CVs and judged against the job.",
         images: [0, 1],
+      },
+    ],
+  },
+  {
+    id: "iam-policy-verifier",
+    lane: "tertiary",
+    title: "AWS IAM Role Policy Verifier",
+    short: "IAM policy verifier",
+    date: "2024-03",
+    text: "A small Go library and CLI that loads AWS::IAM::Role Policy JSON files. A custom unmarshaller rejects files with missing required fields, and the library flags a statement whose Resource is a bare wildcard. Written to a task spec in under a week, with unit tests for each module and a Go fuzz test.",
+    links: [
+      {
+        label: "GitHub",
+        url: "https://github.com/latekvo/AWS-IAM-RP-Verifier",
       },
     ],
   },
@@ -1971,6 +2117,55 @@ export const items: Item[] = [
         src: "/media/orbit/devices-pairing.webp",
         alt: "Devices view listing paired and nearby phones, next to a pairing dialog showing the code 042 917 to confirm on both devices",
         caption: "Devices and code-match pairing",
+      },
+    ],
+  },
+  {
+    id: "retile",
+    lane: "tertiary",
+    title: "Retile",
+    date: "2026-11",
+    agents: true,
+    text: "A tiling window manager for macOS, written as a Hammerspoon Spoon in Lua, with seven layouts that are kept per space and per display. ⌘Y opens a keyboard map of every binding, where hovering a key acts the action out on a small model of the screen. An end-to-end suite drives the real Hammerspoon against a small Swift test app.",
+    links: [{ label: "GitHub", url: "https://github.com/latekvo/Retile" }],
+    images: [
+      {
+        src: "/media/retile/keymap.webp",
+        alt: "Animated: a dark overlay of a Mac keyboard with Retile's hotkeys coloured by group (move in layout, spaces and displays, focus, layout). As the cursor hovers each key, a card beside it names the action and plays it on a small model of the screen.",
+        caption: "The ⌘Y keyboard map",
+      },
+      {
+        src: "/media/retile/layouts.webp",
+        alt: "Animated: grey window rectangles rearranging into the grid, tall, wide, columns, rows, spiral and monocle layouts, with the focused window outlined in purple and each layout's name shown as a label",
+        caption: "The seven layouts",
+      },
+    ],
+  },
+  {
+    id: "agent-visuals",
+    lane: "tertiary",
+    title: "Agent Visuals",
+    date: "2026-11",
+    agents: true,
+    text: "A Claude Code plugin that draws LaTeX math and Mermaid diagrams in the model's replies as images, on terminals with the kitty graphics protocol, and prompts the model to write them. Its bundled renderer typesets with MathJax and rasterises with resvg compiled to WebAssembly. Images are sized to the terminal's character cells, and formulas render while a reply is still streaming.",
+    links: [
+      { label: "GitHub", url: "https://github.com/latekvo/agent-visuals" },
+    ],
+    images: [
+      {
+        src: "/media/agent-visuals/math.webp",
+        alt: "Terminal reply with typeset math: Euler's identity inline, the Gaussian integral and the Basel sum, a 2D rotation matrix, and Maxwell's four equations",
+        caption: "Inline and display math",
+      },
+      {
+        src: "/media/agent-visuals/diagrams.webp",
+        alt: "Terminal reply with a flowchart of a cache lookup (Request, Cached?, Fetch, Serve) and a bar-and-line chart of requests per hour",
+        caption: "A flowchart and an xy chart",
+      },
+      {
+        src: "/media/agent-visuals/demo.webp",
+        alt: "Animated: a dark terminal where a prompt asks for the quadratic formula and the TCP handshake. The reply shows the formula typeset as math and a Client/Server sequence diagram drawn as an image, followed by three numbered steps.",
+        caption: "A formula and a sequence diagram drawn in a reply",
       },
     ],
   },
