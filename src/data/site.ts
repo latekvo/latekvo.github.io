@@ -48,9 +48,9 @@ export const work: Work[] = [
   },
   {
     title: "Diplomat",
-    href: "https://github.com/latekvo/Diplomat",
+    href: "https://github.com/software-mansion-labs/Diplomat",
     years: "2026 – now",
-    body: "My own. Lives in the menu bar and runs coding agents against a repo's review queue: reviews incoming PRs, keeps mine mergeable, runs swarm audits, and gives every agent its own simulator.",
-    meta: () => ["personal", "macOS · Linux"],
+    body: "Started on my own account, now at Software Mansion Labs. Lives in the menu bar and runs coding agents against a repo's review queue: reviews incoming PRs, keeps mine mergeable, runs swarm audits, and gives every agent its own simulator.",
+    meta: () => ["Software Mansion Labs", "macOS · Linux"],
   },
 ];

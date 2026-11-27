@@ -53,6 +53,25 @@
   color-scheme: dark;
 }
 
+/* Paper is light: print in ink. */
+@media print {
+  :root {
+    --bg: #fff;
+    --fg: #14151a;
+    --muted: #5c606b;
+    --faint: #d9d9e0;
+    --accent: #a9452f;
+    --accent-ink: #fff;
+    --lane-1: #a9452f;
+    --lane-2: #3d5a9c;
+    --lane-3: #6b4a9a;
+    --surface: #fff;
+    --line: #d9d9e0;
+    --shadow: none;
+    color-scheme: light;
+  }
+}
+
 *,
 *::before,
 *::after {

@@ -352,20 +352,6 @@ export const items: Item[] = [
     ],
   },
   {
-    id: "cog-toy",
-    lane: "primary",
-    title: "Cog Toy",
-    date: "2023-09",
-    text: "A school assignment in plain JavaScript: each click adds a cog sized to mesh with its nearest neighbour, turning at the tooth ratio in the opposite direction.",
-    images: [
-      {
-        src: "/media/cog-toy/gears.webp",
-        alt: "Five black cogs of different sizes meshed together on a white page, with an Add New button between them",
-        caption: "The lower and right cogs were added by clicking",
-      },
-    ],
-  },
-  {
     id: "swm-docs",
     lane: "primary",
     title: "Reanimated and Gesture Handler docs",
@@ -1435,7 +1421,7 @@ export const items: Item[] = [
       'Price monitoring for <span class="redacted" title="You can ask me about it">[REDACTED]</span>',
     date: "2024-11",
     end: "2025-06",
-    text: "Freelance market-monitoring tool for a Norwegian car-parts business. It tracks competitors' prices and stock and matches their listings to the client's catalogue.",
+    text: "Freelance market-monitoring tool for a Norwegian car-parts business. It tracks competitors' prices and stock and matches their listings to the client's catalogue. The client's name stays off this site; ask me about it.",
     milestones: [
       {
         date: "2025-03",

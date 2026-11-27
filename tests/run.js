@@ -49,6 +49,20 @@ const node = (file, env) =>
         SITE_NOW: m,
       }),
     );
+  // A malformed SITE_NOW stops the build instead of publishing an empty timeline.
+  const bad = spawnSync(
+    "npx",
+    ["astro", "build", "--outDir", path.join(tmp, "bad")],
+    {
+      cwd: ROOT,
+      env: { ...process.env, SITE_NOW: "2023/06" },
+      encoding: "utf8",
+    },
+  );
+  if (bad.status === 0 || !`${bad.stdout}${bad.stderr}`.includes("SITE_NOW")) {
+    console.log("FAIL SITE_NOW=2023/06 builds");
+    ok = false;
+  }
   if (ok) {
     const asOf = {};
     for (const m of MONTHS) asOf[m] = await url(path.join(tmp, m));

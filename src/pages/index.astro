@@ -13,6 +13,8 @@ import "../styles/timeline.css";
 
 const stats = await getStats();
 const today = new Date();
+if (SITE_NOW && !/^\d{4}-(0[1-9]|1[0-2])$/.test(SITE_NOW))
+  throw new Error(`SITE_NOW must be "YYYY-MM", not "${SITE_NOW}"`);
 const view = asOf(
   SITE_NOW ? toMonth(SITE_NOW) : today.getFullYear() * 12 + today.getMonth(),
 );
@@ -21,7 +23,15 @@ const year = Math.floor(view.now / 12);
 const current = view.lanes.map((lane) => {
   const p = view.periods.find((p) => p.lane === lane.id && p.ongoing);
   const phase = p?.phases?.filter((ph) => toMonth(ph.start) <= view.now).at(-1);
-  return { lane, p, sub: phase?.title ?? p?.sub };
+  // A thing that moved lanes started in the first one.
+  let first = p;
+  for (let q = p; q;) {
+    first = q;
+    q = view.periods.find(
+      (x) => x.id === q!.id && x.lane !== q!.lane && x.e + 1 === q!.s,
+    );
+  }
+  return { lane, p, since: first?.s, sub: phase?.title ?? p?.sub };
 });
 ---
 
@@ -73,14 +83,14 @@ const current = view.lanes.map((lane) => {
         running app.
       </p>
       <ol class="now-lanes">
-        {current.map(({ lane, p, sub }) => (
+        {current.map(({ lane, p, since, sub }) => (
           <li data-lane={view.laneNo[lane.id]}>
             <span class="label lane-name">{lane.label}</span>
             <strong class="now-title" set:html={p ? p.title : "-"} />
             {p && (
               <>
+                <span class="label now-since">since {fmt(since!)}</span>
                 {sub && <span class="now-sub" set:html={sub} />}
-                <span class="label now-since">since {fmt(p.s)}</span>
               </>
             )}
           </li>
@@ -118,7 +128,9 @@ const current = view.lanes.map((lane) => {
       <h2 class="label" id="path-heading">
         Path
       </h2>
-      <Timeline view={view} />
+      <div>
+        <Timeline view={view} />
+      </div>
     </section>
 
     <section class="section" id="projects" aria-labelledby="projects-heading">
@@ -134,7 +146,9 @@ const current = view.lanes.map((lane) => {
       <h2 class="label" id="events-heading">
         Events
       </h2>
-      <Events view={view} />
+      <div>
+        <Events view={view} />
+      </div>
     </section>
 
     <footer class="section contact" aria-labelledby="contact-heading">

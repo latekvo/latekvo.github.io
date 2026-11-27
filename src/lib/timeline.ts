@@ -78,7 +78,12 @@ export function asOf(now: number) {
     items.map((it) => [it.id, it]),
   );
   const lastMonth = (it: Item) =>
-    ongoing(it) ? now : toMonth(it.end || it.date);
+    ongoing(it)
+      ? now
+      : Math.max(
+          toMonth(it.end || it.date),
+          ...(it.milestones || []).map((m) => toMonth(m.date)),
+        );
 
   const periods: Span[] = allPeriods
     .filter((p) => toMonth(p.start) <= now)

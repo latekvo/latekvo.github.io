@@ -157,6 +157,16 @@ check(
     view.dots.length === expected,
     `src/lib/timeline.ts has ${view.dots.length} dots as of ${SITE_MONTH}, expected ${expected}`,
   );
+  // Projects dates and orders an item no earlier than its latest dot.
+  for (const it of view.items) {
+    const last = Math.max(
+      ...view.dots.filter((d) => d.item.id === it.id).map((d) => d.month),
+    );
+    check(
+      view.lastMonth(it) >= last,
+      `${it.id}: Projects dates it ${ym(view.lastMonth(it))}, before its dot in ${ym(last)}`,
+    );
+  }
   // Where the data names the redacted client, and how many times.
   const count = (...html) => html.join("").split('class="redacted"').length - 1;
   const redacted = [
@@ -170,7 +180,7 @@ check(
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   });
-  const widths = [1280, 390];
+  const widths = [1920, 1280, 390];
   for (const width of widths) {
     const tag = `@${width}`;
     const p = await browser.newPage({
@@ -281,7 +291,7 @@ check(
             i < 3 ? (v * c[3] + bg[i] * (255 - c[3])) / 255 : 255,
           );
           const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
-          if ((hi + 0.05) / (lo + 0.05) < 3)
+          if ((hi + 0.05) / (lo + 0.05) < 4.5)
             counts.add(
               `${el.closest(".strip") ? "strip" : "tile"} ${cs.color} on ${cs.backgroundColor}`,
             );
@@ -301,7 +311,15 @@ check(
         ...[...document.querySelectorAll("template")].map((t) => t.content),
       ].flatMap((root) => [...root.querySelectorAll(".redacted")]);
 
+      // Every section's content keeps to one column.
+      const rights = [
+        ...document.querySelectorAll(
+          ".now-lanes, .work, .timeline, .tiles, .events",
+        ),
+      ].map((e) => Math.round(e.getBoundingClientRect().right));
+
       return {
+        rights,
         counts: [...counts],
         backJumps,
         ring: focused.matches(".lightbox :focus-visible")
@@ -330,6 +348,10 @@ check(
       };
     }, redacted);
     check(r.overflow <= 0, `${tag}: page scrolls sideways by ${r.overflow}px`);
+    check(
+      new Set(r.rights).size === 1,
+      `${tag}: sections end at different right edges: ${r.rights}`,
+    );
     check(!r.dupes.length, `${tag}: duplicate ids ${r.dupes}`);
     check(!r.broken.length, `${tag}: links to missing ids ${r.broken}`);
     check(
@@ -370,6 +392,43 @@ check(
       `${tag}: redacted names without a title or not reading [REDACTED]: ${r.redactedWrong.join(", ")}`,
     );
     check(!errors.length, `${tag}: console errors: ${errors.join(" | ")}`);
+    await p.close();
+  }
+
+  // Bars and dots are painted backgrounds: high-contrast mode and print, where paper is light,
+  // must still draw them.
+  for (const [name, media] of [
+    ["forced colours", { forcedColors: "active" }],
+    ["print", { media: "print" }],
+  ]) {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await p.emulateMedia(media);
+    await p.goto(SITE);
+    const r = await p.evaluate(() => {
+      const css = [
+        getComputedStyle(document.querySelector(".tl .mark:not(.is-agents)")),
+        getComputedStyle(document.querySelector(".tl .bar"), "::before"),
+      ];
+      return {
+        page: getComputedStyle(document.body).backgroundColor,
+        fills: css.map((c) => c.backgroundColor),
+        exact: css.map((c) => c.printColorAdjust),
+      };
+    });
+    check(
+      !r.fills.includes(r.page),
+      `${name}: timeline bars or dots drawn in the page's own ${r.page}`,
+    );
+    if (name === "print") {
+      check(
+        r.page === "rgb(255, 255, 255)",
+        `print: page background ${r.page}, not paper`,
+      );
+      check(
+        r.exact.every((x) => x === "exact"),
+        `print: bars and dots drop out without background graphics (${r.exact})`,
+      );
+    }
     await p.close();
   }
 

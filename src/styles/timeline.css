@@ -213,6 +213,32 @@
   rotate: 45deg;
   scale: 0.85;
 }
+/* Bars and dots are painted backgrounds, which high-contrast modes and printing drop. */
+.bar::before,
+.seg::before,
+.join::before,
+.mark {
+  print-color-adjust: exact;
+}
+@media (forced-colors: active) {
+  .bar::before,
+  .seg::before,
+  .join::before,
+  .mark {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .seg.is-alt::before {
+    background: GrayText;
+  }
+  .mark {
+    box-shadow: 0 0 0 3px Canvas;
+  }
+  .mark.is-agents {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+}
 
 /* A name kept off the page; its title says why. */
 .redacted {
@@ -222,6 +248,7 @@
   text-decoration: underline dotted;
   text-underline-offset: 3px;
   cursor: help;
+  overflow-wrap: normal;
 }
 
 /* ---- card ---- */
@@ -316,7 +343,7 @@
   display: grid;
   place-items: center;
   padding: 0;
-  background: rgb(0 0 0 / 0.5);
+  background: rgb(0 0 0 / 0.62);
   font-size: 15px;
 }
 

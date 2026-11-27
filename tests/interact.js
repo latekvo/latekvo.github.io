@@ -705,17 +705,39 @@ const titles = (p, sel) =>
   await p.close();
 
   // A planned end after the build month is current, and a period is current through its last month.
-  for (const [now, want] of [
-    ["2025-03", "Software Mansion|Technical School No. 7|[REDACTED]"],
-    ["2026-06", "Software Mansion|Jagiellonian University|Kairos"],
+  // Now dates school from its first lane, not from its move to Secondary.
+  for (const [now, want, since] of [
+    [
+      "2025-03",
+      "Software Mansion|Technical School No. 7|[REDACTED]",
+      "since Mar 2024|since Sep 2020|since Nov 2024",
+    ],
+    [
+      "2026-06",
+      "Software Mansion|Jagiellonian University|Kairos",
+      "since Mar 2024|since Oct 2025|since Mar 2026",
+    ],
   ]) {
     p = await open({}, AS_OF[now]);
     for (const sel of [".now-title", ".head.is-current .head-title"]) {
       const got = (await titles(p, sel)).join("|");
       check(got === want, `current in ${now} (${sel}): ${got}`);
     }
+    const got = (await titles(p, ".now-since")).join("|");
+    check(got === since, `Now in ${now} dates the lanes ${got}`);
     await p.close();
   }
+  // The redacted name never breaks across lines, even in a phone's narrowest lane.
+  p = await open(
+    { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true },
+    AS_OF["2025-03"],
+  );
+  const split = await p.$$eval(
+    ".redacted",
+    (es) => es.filter((e) => e.getClientRects().length > 1).length,
+  );
+  check(!split, `${split} redacted names break across lines at 360px`);
+  await p.close();
   // As of a past month: photos that only later milestones show appear nowhere (not in a card,
   // nor in the viewer), and every milestone due has a dot whose card shows the photos it lists.
   // In August 2024, rngh's first photo belongs to both a due and a later milestone.
