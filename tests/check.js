@@ -484,6 +484,7 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
         shut: look(other).join(),
         head: (() => {
           const head = document.querySelector(".tl .head:not(.is-current)");
+          head.querySelector(".head-title").style.transition = "none"; // read the colour it ends at
           const shut = look(head).join();
           head.setAttribute("aria-expanded", "true");
           return [look(head).join(), shut];
