@@ -235,19 +235,26 @@ document.addEventListener("focusin", (ev) => {
     if (
       r.top < parseFloat(getComputedStyle(t).scrollMarginTop) ||
       r.bottom > document.documentElement.clientHeight
-    ) {
+    )
       settling = t;
-      settleSoon();
-    }
   } else if (!el(ev.target)?.closest(".peek, .lightbox")) hidePeek(); // a photo opened from the card returns to it
 });
 // Focus scrolls an out-of-view stop in after focusin, smoothly unless motion is reduced, so its
-// card is placed again once that scroll stops.
-function settleSoon() {
+// card is placed again once that scroll ends. Where scrollend isn't supported, a pause in
+// scrolling stands in for it, which a slow device can mistake for the end.
+function settle() {
   clearTimeout(settleTimer);
-  settleTimer = setTimeout(() => {
-    if (settling === peekFor) showPeek(settling!);
-    settling = null;
-  }, 100);
+  if (settling === peekFor) showPeek(settling!);
+  settling = null;
 }
-addEventListener("scroll", () => settling && settleSoon(), { passive: true });
+const scrollEnds = "onscrollend" in window;
+addEventListener(
+  scrollEnds ? "scrollend" : "scroll",
+  () => {
+    if (!settling) return;
+    if (scrollEnds) return settle();
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(settle, 100);
+  },
+  { passive: true },
+);

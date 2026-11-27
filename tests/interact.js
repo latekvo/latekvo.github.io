@@ -523,13 +523,13 @@ const titles = (p, sel) =>
   const offscreen = [];
   for (let i = 0; i < 20; i++) {
     await p.keyboard.press("Tab");
-    for (
-      let last = -1, y;
-      (y = await p.evaluate(() => scrollY)) !== last;
-      last = y
-    )
-      await p.waitForTimeout(80);
-    await p.waitForTimeout(200);
+    // Scrolling has ended once three readings 100ms apart agree.
+    for (let same = 0, last = -1, y; same < 2; last = y) {
+      await p.waitForTimeout(100);
+      y = await p.evaluate(() => scrollY);
+      same = y === last ? same + 1 : 0;
+    }
+    await p.waitForTimeout(100);
     const r = await p.evaluate(() => {
       const k = document.querySelector(".peek");
       if (k.hidden) return "";
