@@ -25,6 +25,8 @@ let pointer = "mouse"; // type of the last pointerdown; click events don't carry
 let still = ""; // where the mouse last moved
 let quiet = false;
 let showing: [string, number] | undefined;
+let settling: HTMLElement | null = null; // a focused stop whose scroll into view is under way
+let settleTimer: number | undefined;
 
 const el = (t: EventTarget | null) => (t instanceof Element ? t : null);
 const peekTarget = (t: EventTarget | null) =>
@@ -212,6 +214,25 @@ document.addEventListener("focusin", (ev) => {
   if (quiet) return;
   const t = peekTarget(ev.target);
   if (t) {
-    if (t.matches(":focus-visible")) showPeek(t);
+    if (!t.matches(":focus-visible")) return;
+    showPeek(t);
+    const r = t.getBoundingClientRect();
+    if (
+      r.top < parseFloat(getComputedStyle(t).scrollMarginTop) ||
+      r.bottom > document.documentElement.clientHeight
+    ) {
+      settling = t;
+      settleSoon();
+    }
   } else if (!el(ev.target)?.closest(".peek, .lightbox")) hidePeek(); // a photo opened from the card returns to it
 });
+// Focus scrolls an out-of-view stop in after focusin, smoothly unless motion is reduced, so its
+// card is placed again once that scroll stops.
+function settleSoon() {
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(() => {
+    if (settling === peekFor) showPeek(settling!);
+    settling = null;
+  }, 100);
+}
+addEventListener("scroll", () => settling && settleSoon(), { passive: true });

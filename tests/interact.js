@@ -498,7 +498,44 @@ const titles = (p, sel) =>
     !hidden.length,
     `Shift+Tab leaves ${hidden.length} stops under the lane names, e.g. ${hidden.slice(0, 3)}`,
   );
-  await p.goto(SITE);
+  await p.close();
+
+  // With motion allowed, Tab scrolls smoothly; each card ends up on screen beside its stop.
+  p = await open({ reducedMotion: "no-preference" });
+  await p.locator("#work-heading").evaluate((e) => {
+    e.scrollIntoView({ behavior: "instant" });
+    document
+      .querySelector(".work li:last-child a")
+      .focus({ preventScroll: true });
+  });
+  const offscreen = [];
+  for (let i = 0; i < 16; i++) {
+    await p.keyboard.press("Tab");
+    for (
+      let last = -1, y;
+      (y = await p.evaluate(() => scrollY)) !== last;
+      last = y
+    )
+      await p.waitForTimeout(80);
+    await p.waitForTimeout(200);
+    const r = await p.evaluate(() => {
+      const k = document.querySelector(".peek");
+      if (k.hidden) return "";
+      const b = k.getBoundingClientRect();
+      const vh = document.documentElement.clientHeight;
+      return b.top < 0 || b.bottom > vh
+        ? `${document.activeElement.dataset.dot || document.activeElement.dataset.period} (${Math.round(b.top)}-${Math.round(b.bottom)})`
+        : "";
+    });
+    if (r) offscreen.push(r);
+  }
+  check(
+    !offscreen.length,
+    `smooth scrolling leaves Tab-opened cards off screen: ${offscreen.join(", ")}`,
+  );
+  await p.close();
+
+  p = await open();
   // Keyboard focus scrolls the page under a resting mouse; each focused dot or period keeps its own card.
   await p.mouse.move(900, 300);
   await p.evaluate(() => {
