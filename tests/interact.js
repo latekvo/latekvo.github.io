@@ -692,6 +692,89 @@ const titles = (p, sel) =>
   );
   await p.close();
 
+  // Shift+Tab up to a stop far above, with a wheel turned during that scroll: the sheet still
+  // ends up clear of the stop.
+  p = await open({
+    viewport: { width: 600, height: 800 },
+    reducedMotion: "no-preference",
+  });
+  await p.mouse.move(590, 20);
+  await p.keyboard.press("Tab");
+  const covered = [];
+  for (const dot of sampled.filter((_, i) => i % 2 === 0)) {
+    await p.evaluate((dot) => {
+      const pin = document.querySelector(`.tl [data-dot="${dot}"]`);
+      const stops = [
+        ...document.querySelectorAll("main a[href], main button"),
+      ].filter((e) => !e.closest(".peek"));
+      scrollTo({
+        top: scrollY + pin.getBoundingClientRect().top + 1500,
+        behavior: "instant",
+      });
+      stops[stops.indexOf(pin) + 1].focus({ preventScroll: true });
+    }, dot);
+    await p.keyboard.press("Escape");
+    await settled();
+    await p.keyboard.press("Shift+Tab");
+    await p.waitForTimeout(40);
+    await p.mouse.wheel(0, 60);
+    await settled();
+    const r = await p.evaluate(() => [
+      document.activeElement.dataset.dot,
+      document.activeElement.getBoundingClientRect().bottom,
+      document.querySelector(".peek").getBoundingClientRect().top,
+    ]);
+    if (r[0] !== dot || r[1] > r[2])
+      covered.push(
+        `${dot} (${r[0] === dot ? `${Math.round(r[1])} > ${Math.round(r[2])}` : `focus on ${r[0]}`})`,
+      );
+  }
+  check(
+    covered.length === 0,
+    `a wheel during Shift+Tab's scroll leaves the sheet over its stop: ${covered.join(", ")}`,
+  );
+  await p.close();
+
+  // Without scrollend, a pause in scrolling stands in for it; a card closed before that pause ends
+  // stays closed.
+  p = await browser.newPage({
+    viewport: { width: 600, height: 700 },
+    reducedMotion: "no-preference",
+  });
+  p.on("pageerror", (e) => errors.push(String(e)));
+  await p.addInitScript(() => {
+    delete Window.prototype.onscrollend;
+    delete window.onscrollend;
+  });
+  await p.goto(SITE);
+  await p.keyboard.press("Tab");
+  const ghost = await p.evaluate(async () => {
+    const pins = [...document.querySelectorAll(".tl .pin")];
+    const far = pins[pins.length >> 1];
+    scrollTo({
+      top: scrollY + far.getBoundingClientRect().top - 2000,
+      behavior: "instant",
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    far.focus(); // a smooth scroll of 2000px
+    await new Promise((r) => setTimeout(r, 150));
+    const vh = document.documentElement.clientHeight;
+    pins
+      .find((e) => {
+        const b = e.getBoundingClientRect();
+        return b.top >= 80 && b.bottom <= vh;
+      })
+      ?.focus({ preventScroll: true });
+    return "onscrollend" in window;
+  });
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(800);
+  check(
+    !ghost && (await peek(p)).hidden,
+    `without scrollend, a card closed mid-scroll comes back: ${JSON.stringify(await peek(p))}`,
+  );
+  await p.close();
+
   // In a mouse window as narrow as a phone's, the card is the sheet: crossing dots on the way to
   // another opens nothing and leaves the page still; a click opens that dot's own card, a second
   // follows its link.

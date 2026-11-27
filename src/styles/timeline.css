@@ -257,10 +257,13 @@
 
 /* ---- card ---- */
 
-/* Placed for the screen, a card would print over the timeline. */
+/* Placed for the screen, a card or the sticky lane names would print over the timeline. */
 @media print {
   .peek {
     display: none;
+  }
+  .tl-lanes {
+    position: static;
   }
 }
 

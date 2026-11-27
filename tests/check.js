@@ -455,6 +455,11 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
     const r = await p.evaluate(() => {
       document.querySelector(".tl .pin").focus(); // opens its card
       const card = document.querySelector(".peek");
+      const tl = document.querySelector(".tl");
+      scrollTo({
+        top: scrollY + tl.getBoundingClientRect().top + tl.offsetHeight / 2,
+        behavior: "instant",
+      });
       const css = [
         getComputedStyle(document.querySelector(".tl .mark:not(.is-agents)")),
         getComputedStyle(document.querySelector(".tl .bar"), "::before"),
@@ -464,6 +469,10 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
         fills: css.map((c) => c.backgroundColor),
         exact: css.map((c) => c.printColorAdjust),
         card: !card.hidden && getComputedStyle(card).display,
+        lanes: Math.round(
+          tl.getBoundingClientRect().top -
+            document.querySelector(".tl-lanes").getBoundingClientRect().bottom,
+        ),
       };
     });
     check(
@@ -482,6 +491,10 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
       check(
         r.card === "none",
         `print: an open card's display is ${r.card}, not none`,
+      );
+      check(
+        r.lanes >= 0,
+        `print: scrolled to the middle of the timeline, the lane names sit ${-r.lanes}px into it`,
       );
     }
     await p.close();

@@ -35,11 +35,13 @@ const peekTarget = (t: EventTarget | null) =>
 const sheet = () => getComputedStyle(peek).position === "fixed";
 // Where focus scrolls a stop to: its scroll margin below the top, and above the bottom edge, give
 // or take the fraction of a pixel that scrolling can't move.
-const inView = (t: HTMLElement) => {
+const inView = (
+  t: HTMLElement,
+  top = parseFloat(getComputedStyle(t).scrollMarginTop),
+) => {
   const r = t.getBoundingClientRect();
   return (
-    r.top >= parseFloat(getComputedStyle(t).scrollMarginTop) - 1 &&
-    r.bottom <= document.documentElement.clientHeight + 1
+    r.top >= top - 1 && r.bottom <= document.documentElement.clientHeight + 1
   );
 };
 const esc = (text: string) =>
@@ -258,10 +260,10 @@ document.addEventListener("focusin", (ev) => {
 // which a slow device can mistake for the end.
 function settle() {
   clearTimeout(settleTimer);
-  if (settling !== peekFor) settling = null;
-  // The sheet stays put and only scrolls its stop clear, so any end of scrolling will do.
-  else if (sheet() || inView(settling!)) {
-    showPeek(settling!);
+  if (!settling || settling !== peekFor) settling = null;
+  // The sheet's own scroll can leave its stop short of the scroll margin: on screen will do.
+  else if (inView(settling, sheet() ? 0 : undefined)) {
+    showPeek(settling);
     settling = null;
   }
 }
