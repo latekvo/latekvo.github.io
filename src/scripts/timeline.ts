@@ -25,7 +25,7 @@ let pointer = "mouse"; // type of the last pointerdown; click events don't carry
 let still = ""; // where the mouse last moved
 let quiet = false;
 let showing: [string, number] | undefined;
-let settling: HTMLElement | null = null; // a focused stop whose card waits for it to scroll into view
+let settling: HTMLElement | null = null; // a focused stop whose card waits for focus to scroll it in
 let settleTimer: number | undefined;
 
 const el = (t: EventTarget | null) => (t instanceof Element ? t : null);
@@ -255,9 +255,11 @@ document.addEventListener("focusin", (ev) => {
   } else if (!el(ev.target)?.closest(".peek, .lightbox")) hidePeek(); // a photo opened from the card returns to it
 });
 // Focus scrolls an out-of-view stop in after focusin, smoothly unless motion is reduced, so its
-// card is placed again once that scroll ends with the stop in view. A wheel turned mid-way fires
-// a scrollend early. Where scrollend isn't supported, a pause in scrolling stands in for it,
-// which a slow device can mistake for the end.
+// card is placed again once that scroll ends with the stop in view. Other ends can come first: a
+// wheel turned mid-way fires one while the scroll carries on, so an end counts once the page
+// holds still for a frame after it; one from an earlier scroll can land before this one starts.
+// Where scrollend isn't supported, a pause in scrolling stands in for it, which a slow device can
+// mistake for the end.
 function settle() {
   clearTimeout(settleTimer);
   if (!settling || settling !== peekFor) settling = null;
@@ -272,9 +274,15 @@ addEventListener(
   scrollEnds ? "scrollend" : "scroll",
   () => {
     if (!settling) return;
-    if (scrollEnds) return settle();
     clearTimeout(settleTimer);
-    settleTimer = setTimeout(settle, 100);
+    if (!scrollEnds) {
+      settleTimer = setTimeout(settle, 100);
+      return;
+    }
+    const y = scrollY;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => scrollY === y && settle()),
+    );
   },
   { passive: true },
 );

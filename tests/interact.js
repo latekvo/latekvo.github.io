@@ -587,6 +587,76 @@ const titles = (p, sel) =>
       w.end > w.stop,
     `a wheel during the scroll to ${lateStop} leaves its card at ${Math.round(w.card)}-${Math.round(w.end)}, its stop at ${Math.round(w.stop)}`,
   );
+  // A scroll that ends before the stop comes into view, here one with focus scrolling prevented,
+  // leaves its card where it was placed.
+  const early = await p.evaluate(() => {
+    const pin = document.querySelectorAll(".tl .pin")[3];
+    scrollTo({
+      top: scrollY + pin.getBoundingClientRect().top - 1300,
+      behavior: "instant",
+    });
+    return pin.dataset.dot;
+  });
+  await settled();
+  const placed = await p.evaluate((dot) => {
+    document
+      .querySelector(`.tl [data-dot="${dot}"]`)
+      .focus({ preventScroll: true });
+    const top = document.querySelector(".peek").getBoundingClientRect().top;
+    scrollBy({ top: 300, behavior: "instant" });
+    return top;
+  }, early);
+  await settled();
+  const kept = (await cardAt()).card;
+  check(
+    Math.abs(kept - (placed - 300)) < 1,
+    `a scroll ending with ${early} still out of view re-places its card at ${Math.round(kept)}, not ${Math.round(placed - 300)} with the page`,
+  );
+  // Likewise up to a stop just above the window, whose scroll passes through view before it ends.
+  const astray = [];
+  const near = await p.evaluate(() => {
+    const pins = [...document.querySelectorAll(".tl .pin")];
+    return [pins[(pins.length / 3) | 0], pins[((2 * pins.length) / 3) | 0]].map(
+      (e) => e.dataset.dot,
+    );
+  });
+  for (const dot of near)
+    for (const [above, delay] of [
+      [100, 80],
+      [100, 120],
+      [300, 80],
+      [300, 120],
+    ]) {
+      await p.evaluate(
+        ([dot, above]) => {
+          const pin = document.querySelector(`.tl [data-dot="${dot}"]`);
+          const stops = [
+            ...document.querySelectorAll("main a[href], main button"),
+          ].filter((e) => !e.closest(".peek"));
+          scrollTo({
+            top: scrollY + pin.getBoundingClientRect().top + above,
+            behavior: "instant",
+          });
+          stops[stops.indexOf(pin) + 1].focus({ preventScroll: true });
+        },
+        [dot, above],
+      );
+      await p.keyboard.press("Escape");
+      await settled();
+      await p.keyboard.press("Shift+Tab");
+      await p.waitForTimeout(delay);
+      await p.mouse.wheel(0, 60);
+      await settled();
+      const c = await cardAt();
+      if (!(c.card >= 0 && c.end <= c.vh && c.card <= c.stop && c.end > c.stop))
+        astray.push(
+          `${dot} ${above}px up, wheel at ${delay}ms: ${Math.round(c.card)}-${Math.round(c.end)} by ${Math.round(c.stop)}`,
+        );
+    }
+  check(
+    !astray.length,
+    `a wheel during Shift+Tab's scroll to a nearby stop leaves its card off screen or astray: ${astray.join("; ")}`,
+  );
   // A stop on a page at rest, a fraction of a pixel short of its scroll margin, takes focus
   // without scrolling: the card moves with the page on the next scroll, not to the top of the
   // screen.
@@ -692,8 +762,8 @@ const titles = (p, sel) =>
   );
   await p.close();
 
-  // Shift+Tab up to a stop far above, with a wheel turned during that scroll: the sheet still
-  // ends up clear of the stop.
+  // Shift+Tab up to a stop far or just above, with a wheel turned during that scroll: the sheet
+  // still ends up clear of the stop.
   p = await open({
     viewport: { width: 600, height: 800 },
     reducedMotion: "no-preference",
@@ -701,34 +771,41 @@ const titles = (p, sel) =>
   await p.mouse.move(590, 20);
   await p.keyboard.press("Tab");
   const covered = [];
-  for (const dot of sampled.filter((_, i) => i % 2 === 0)) {
-    await p.evaluate((dot) => {
-      const pin = document.querySelector(`.tl [data-dot="${dot}"]`);
-      const stops = [
-        ...document.querySelectorAll("main a[href], main button"),
-      ].filter((e) => !e.closest(".peek"));
-      scrollTo({
-        top: scrollY + pin.getBoundingClientRect().top + 1500,
-        behavior: "instant",
-      });
-      stops[stops.indexOf(pin) + 1].focus({ preventScroll: true });
-    }, dot);
-    await p.keyboard.press("Escape");
-    await settled();
-    await p.keyboard.press("Shift+Tab");
-    await p.waitForTimeout(40);
-    await p.mouse.wheel(0, 60);
-    await settled();
-    const r = await p.evaluate(() => [
-      document.activeElement.dataset.dot,
-      document.activeElement.getBoundingClientRect().bottom,
-      document.querySelector(".peek").getBoundingClientRect().top,
-    ]);
-    if (r[0] !== dot || r[1] > r[2])
-      covered.push(
-        `${dot} (${r[0] === dot ? `${Math.round(r[1])} > ${Math.round(r[2])}` : `focus on ${r[0]}`})`,
+  for (const dot of sampled.filter((_, i) => i % 2 === 0))
+    for (const [above, delay] of [
+      [1500, 40],
+      [100, 100],
+    ]) {
+      await p.evaluate(
+        ([dot, above]) => {
+          const pin = document.querySelector(`.tl [data-dot="${dot}"]`);
+          const stops = [
+            ...document.querySelectorAll("main a[href], main button"),
+          ].filter((e) => !e.closest(".peek"));
+          scrollTo({
+            top: scrollY + pin.getBoundingClientRect().top + above,
+            behavior: "instant",
+          });
+          stops[stops.indexOf(pin) + 1].focus({ preventScroll: true });
+        },
+        [dot, above],
       );
-  }
+      await p.keyboard.press("Escape");
+      await settled();
+      await p.keyboard.press("Shift+Tab");
+      await p.waitForTimeout(delay);
+      await p.mouse.wheel(0, 60);
+      await settled();
+      const r = await p.evaluate(() => [
+        document.activeElement.dataset.dot,
+        document.activeElement.getBoundingClientRect().bottom,
+        document.querySelector(".peek").getBoundingClientRect().top,
+      ]);
+      if (r[0] !== dot || r[1] > r[2])
+        covered.push(
+          `${dot} ${above}px up (${r[0] === dot ? `${Math.round(r[1])} > ${Math.round(r[2])}` : `focus on ${r[0]}`})`,
+        );
+    }
   check(
     covered.length === 0,
     `a wheel during Shift+Tab's scroll leaves the sheet over its stop: ${covered.join(", ")}`,
@@ -772,6 +849,34 @@ const titles = (p, sel) =>
   check(
     !ghost && (await peek(p)).hidden,
     `without scrollend, a card closed mid-scroll comes back: ${JSON.stringify(await peek(p))}`,
+  );
+  // That pause still places the sheet clear of a stop focus scrolled in.
+  const below = await p.evaluate(() => {
+    const pins = [...document.querySelectorAll(".tl .pin")];
+    const to = pins[pins.length >> 2];
+    const stops = [
+      ...document.querySelectorAll("main a[href], main button"),
+    ].filter((e) => !e.closest(".peek"));
+    scrollTo({
+      top: scrollY + to.getBoundingClientRect().top - 1500,
+      behavior: "instant",
+    });
+    stops[stops.indexOf(to) - 1].focus({ preventScroll: true });
+    return to.dataset.dot;
+  });
+  await p.keyboard.press("Escape");
+  await settled();
+  await p.keyboard.press("Tab");
+  await settled();
+  await p.waitForTimeout(300);
+  const clear = await p.evaluate(() => [
+    document.activeElement.dataset.dot,
+    document.activeElement.getBoundingClientRect().bottom,
+    document.querySelector(".peek").getBoundingClientRect().top,
+  ]);
+  check(
+    clear[0] === below && clear[1] <= clear[2],
+    `without scrollend, Tab to ${below} leaves ${clear[0]} at ${Math.round(clear[1])}, under the sheet at ${Math.round(clear[2])}`,
   );
   await p.close();
 
