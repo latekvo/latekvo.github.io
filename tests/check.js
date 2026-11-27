@@ -345,7 +345,17 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
           ),
         ].map((e) => Math.round(e.getBoundingClientRect().right));
 
+        // Projects' plain rows share their columns.
+        const columns = new Set(
+          [...document.querySelectorAll(".plain li")].map((li) =>
+            [...li.children]
+              .map((c) => Math.round(c.getBoundingClientRect().left))
+              .join("/"),
+          ),
+        );
+
         return {
+          columns: [...columns],
           unmarked: agentRows.filter(
             (id) => !document.getElementById(id)?.querySelector(".agents"),
           ),
@@ -381,6 +391,10 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
     );
     check(r.overflow <= 0, `${tag}: page scrolls sideways by ${r.overflow}px`);
     check(!r.unmarked.length, `${tag}: agent-written ${r.unmarked} not marked`);
+    check(
+      r.columns.length <= 1,
+      `${tag}: Projects rows start their columns at ${r.columns.join(" or ")}`,
+    );
     check(
       new Set(r.rights).size === 1,
       `${tag}: sections end at different right edges: ${r.rights}`,
