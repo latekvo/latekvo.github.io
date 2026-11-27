@@ -1186,8 +1186,15 @@ export const items: Item[] = [
       {
         date: "2026-10",
         label: "Site prototypes",
-        text: "Five landscape hero prototypes for a redesign that was never published.",
+        text: "Five landscape hero prototypes for a redesign.",
         images: [1, 2, 3, 4],
+        agents: true,
+      },
+      {
+        date: "2026-11",
+        label: "This site",
+        text: "The eroded massif went live as this site, with the three-lane timeline below it.",
+        images: [1],
         agents: true,
       },
     ],
