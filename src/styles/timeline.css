@@ -63,8 +63,6 @@
 .tl-lanes .lane-name {
   padding-left: var(--bar-x);
 }
-/* Lanes are under 80px wide on the smallest phones: hyphenate where the browser can, else
-   break anywhere. */
 .tl {
   position: relative;
   grid-template-rows: repeat(var(--rows), minmax(var(--month-h), auto));
