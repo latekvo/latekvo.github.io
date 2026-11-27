@@ -83,7 +83,7 @@ function showPeek(target: HTMLElement) {
       : r.left - w - 8 >= tl.left
         ? r.left - w - 8
         : null;
-  let top: number;
+  let top: number | undefined; // over the target: once its height is known
   let room: number;
   if (left !== null) {
     room = vh - 16;
@@ -93,9 +93,11 @@ function showPeek(target: HTMLElement) {
     const [below, above] = [vh - r.bottom - 14, r.top - 14];
     const under = h <= below || below >= above;
     room = under ? below : above;
-    top = under ? r.bottom + 6 : r.top - 6 - Math.min(h, above);
+    if (under) top = r.bottom + 6;
   }
   if (h > room) peek.style.maxHeight = `${room}px`;
+  // Capped, a card can come out shorter than the cap: its scrollbar narrows the photos.
+  top ??= r.top - 6 - peek.offsetHeight;
   peek.style.left = `${left - box.left}px`;
   peek.style.top = `${top - box.top}px`;
 }

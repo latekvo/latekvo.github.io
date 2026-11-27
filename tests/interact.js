@@ -1280,6 +1280,32 @@ const titles = (p, sel) =>
     margins.every((g) => g === 8),
     `with a classic scrollbar, cards near the bottom of the window end ${margins}px above it, not 8`,
   );
+  // A card over its stop ends just above it, even capped to the room there, where its scrollbar
+  // narrows the photos and it comes out shorter.
+  await p.setViewportSize({ width: 800, height: 600 });
+  await p.keyboard.press("Tab");
+  const over = await p.evaluate(() => {
+    const off = [];
+    let n = 0;
+    for (const pin of document.querySelectorAll(".tl .pin")) {
+      scrollBy({
+        top: pin.getBoundingClientRect().top - 485,
+        behavior: "instant",
+      });
+      pin.focus();
+      const k = document.querySelector(".peek");
+      const [c, r] = [k.getBoundingClientRect(), pin.getBoundingClientRect()];
+      if (c.bottom > r.top) continue;
+      n += k.style.maxHeight !== "";
+      if (Math.abs(r.top - c.bottom - 6) > 1)
+        off.push(`${pin.dataset.dot} (${Math.round(r.top - c.bottom)}px)`);
+    }
+    return { n, off };
+  });
+  check(
+    over.n && !over.off.length,
+    `with a classic scrollbar, cards over their stops end too far above them: ${over.off.join(", ")} (${over.n} capped)`,
+  );
   await bars.close();
   // An item id may start with a digit: tsp renamed 2opt-tsp in the page, before its script runs.
   p = await browser.newPage({
