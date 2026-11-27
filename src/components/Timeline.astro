@@ -1,0 +1,231 @@
+---
+// Three lanes, one thing at a time in each: one grid row per month, newest at the top, one
+// column per lane. Rows with nothing in them shrink to --month-h, so busy months get room
+// without stretching the quiet years. Every dot and period has a card, rendered here as a
+// template that the script shows on hover, focus or tap.
+import type { Dot, Span, View } from "../lib/timeline.ts";
+import { fmt, fmtSpan, toMonth, yearOf } from "../lib/timeline.ts";
+import Strip from "./Strip.astro";
+
+interface Props {
+  view: View;
+}
+
+const { now, lanes, laneNo, byId, periods, dots, periodText } =
+  Astro.props.view;
+const first = Math.min(...periods.map((p) => p.s), ...dots.map((d) => d.month));
+const row = (m: number) => now - m + 1;
+const span = (s: number, e: number) => `grid-row:${row(e)}/${row(s) + 1}`;
+const col = (lane: string) => laneNo[lane]! + 1;
+const laneName = (lane: string) => lanes[laneNo[lane]! - 1]!.label;
+
+type Mark = { order: [number, number] } & (
+  { head: Span; i: number } | { phase: string; lane: string } | { dot: Dot }
+);
+// Marks stack inside one cell per (column, month), in reading order.
+const cells = new Map<string, { col: number; m: number; marks: Mark[] }>();
+const put = (c: number, m: number, mark: Mark) => {
+  const k = `${c}:${m}`;
+  if (!cells.has(k)) cells.set(k, { col: c, m, marks: [] });
+  cells.get(k)!.marks.push(mark);
+};
+const phaseStarts = (p: Span) =>
+  (p.phases || []).map((ph) => toMonth(ph.start)).filter((s) => s <= p.e);
+periods.forEach((p, i) => {
+  put(col(p.lane), p.e, { order: [0, 0], head: p, i });
+  const starts = phaseStarts(p);
+  starts.forEach((s, k) => {
+    const e = k + 1 < starts.length ? starts[k + 1]! - 1 : p.e;
+    put(col(p.lane), e, {
+      order: [1, -s],
+      phase: p.phases![k]!.title,
+      lane: p.lane,
+    });
+  });
+});
+for (const d of dots)
+  put(col(d.lane), d.month, { order: [2, laneNo[d.lane]!], dot: d });
+// Cells go top to bottom, then by lane: the order of Tab and screen readers.
+const ordered = [...cells.values()].sort(
+  (a, b) => row(a.m) - row(b.m) || a.col - b.col,
+);
+for (const c of ordered)
+  c.marks.sort((a, b) => a.order[0] - b.order[0] || a.order[1] - b.order[1]);
+
+const years: { y: number; style: string }[] = [];
+for (let y = yearOf(now); y >= yearOf(first); y--)
+  years.push({
+    y,
+    style: span(Math.max(y * 12, first), Math.min(y * 12 + 11, now)),
+  });
+
+// Every other phase of a bar is drawn lighter.
+const segs = periods.flatMap((p) =>
+  phaseStarts(p).map((s, k, all) => ({
+    lane: p.lane,
+    alt: k % 2 === 1,
+    style: `grid-column:${col(p.lane)};${span(s, k + 1 < all.length ? all[k + 1]! - 1 : p.e)}`,
+  })),
+);
+
+// A thing that moved lanes (same id, back to back) gets an elbow joining its two bars.
+const joins = periods.flatMap((p) => {
+  const next = periods.find(
+    (q) => q.id === p.id && q.lane !== p.lane && q.s === p.e + 1,
+  );
+  if (!next) return [];
+  const [a, b] = [col(p.lane), col(next.lane)];
+  return [
+    {
+      leftward: a > b,
+      style: `grid-column:${Math.min(a, b)}/${Math.max(a, b)};grid-row:${row(p.e)};--from:var(--lane-${laneNo[p.lane]});--to:var(--lane-${laneNo[next.lane]})`,
+    },
+  ];
+});
+---
+
+<div class="timeline">
+  <p class="tl-key label">
+    <span>
+      <span class="mark"></span> milestone
+    </span>
+    <span>
+      <span class="mark is-event"></span> event
+    </span>
+    <span>
+      <span class="mark is-agents"></span> written mostly by coding agents
+    </span>
+  </p>
+  <div class="tl-lanes" aria-hidden="true">
+    <span></span>
+    {lanes.map((l) => (
+      <span class="label lane-name" data-lane={laneNo[l.id]}>
+        {l.label}
+      </span>
+    ))}
+  </div>
+  <div class="tl" style={`--rows:${now - first + 1}`}>
+    {years.map(({ y, style }) => (
+      <div class="year label" style={style}>
+        <span>{y}</span>
+      </div>
+    ))}
+    {periods.map((p) => (
+      <span
+        class="bar"
+        style={`grid-column:${col(p.lane)};${span(p.s, p.e)}`}
+        data-lane={laneNo[p.lane]}
+      />
+    ))}
+    {segs.map((s) => (
+      <span
+        class:list={["seg", { "is-alt": s.alt }]}
+        style={s.style}
+        data-lane={laneNo[s.lane]}
+      />
+    ))}
+    {joins.map((j) => (
+      <span
+        class:list={["join", { "is-leftward": j.leftward }]}
+        style={j.style}
+      />
+    ))}
+    {ordered.map((c) => (
+      <div class="cell" style={`grid-column:${c.col};grid-row:${row(c.m)}`}>
+        {c.marks.map((mark) => {
+          if ("head" in mark) {
+            const p = mark.head;
+            const it = p.item ? byId[p.item] : undefined;
+            const Tag = it ? "a" : "button";
+            return (
+              <Tag
+                class:list={["head", { "is-current": p.ongoing }]}
+                href={it && `#${it.id}`}
+                type={it ? undefined : "button"}
+                data-period={mark.i}
+                data-lane={laneNo[p.lane]}
+              >
+                <span class="head-title" set:html={p.title} />
+                {p.sub && <span class="head-sub" set:html={p.sub} />}
+                <time class="label">{fmtSpan(p.s, p.e, p.ongoing)}</time>
+              </Tag>
+            );
+          }
+          if ("phase" in mark)
+            return (
+              <span class="phase label" data-lane={laneNo[mark.lane]}>
+                {mark.phase}
+              </span>
+            );
+          const d = mark.dot;
+          return (
+            <a
+              class="pin"
+              href={`#${d.item.id}`}
+              data-dot={d.key}
+              data-lane={laneNo[d.lane]}
+            >
+              <span
+                class:list={[
+                  "mark",
+                  {
+                    "is-agents": d.agents,
+                    "is-event": d.item.kind === "event",
+                  },
+                ]}
+              />
+              <span class="pin-label" set:html={d.label} />
+            </a>
+          );
+        })}
+      </div>
+    ))}
+  </div>
+  <div class="peek" hidden></div>
+</div>
+
+{dots.map((d) => (
+  <template data-card={d.key}>
+    <p class="peek-meta label">
+      <span class="lane-name" data-lane={laneNo[d.lane]}>
+        {laneName(d.lane)}
+      </span>
+      <time>{fmt(d.month)}</time>
+    </p>
+    <h3 class="peek-title">
+      <a href={`#${d.item.id}`} set:html={d.item.title} />
+    </h3>
+    <p class="peek-text" set:html={d.text} />
+    <Strip item={d.item} shots={d.shots} max={4} />
+  </template>
+))}
+{periods.map((p, i) => {
+  const it = p.item ? byId[p.item] : undefined;
+  return (
+    <template data-card={`p${i}`}>
+      <p class="peek-meta label">
+        <span class="lane-name" data-lane={laneNo[p.lane]}>
+          {laneName(p.lane)}
+        </span>
+        <time>{fmtSpan(p.s, p.e, p.ongoing)}</time>
+      </p>
+      <h3 class="peek-title">
+        {it ? (
+          <a href={`#${it.id}`} set:html={p.title} />
+        ) : p.link ? (
+          <a href={p.link} target="_blank" rel="noopener" set:html={p.title} />
+        ) : (
+          <Fragment set:html={p.title} />
+        )}
+      </h3>
+      <p class="peek-text" set:html={periodText(p)} />
+      {it?.images && (
+        <Strip item={it} shots={it.images.map((_, i) => i)} max={4} />
+      )}
+    </template>
+  );
+})}
+
+<script>
+  import "../scripts/timeline.ts";
+</script>

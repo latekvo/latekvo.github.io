@@ -12,6 +12,12 @@ export default defineConfig({
         access: "secret",
         optional: true,
       }),
+      // "YYYY-MM": build the timeline as of that month instead of today.
+      SITE_NOW: envField.string({
+        context: "server",
+        access: "public",
+        optional: true,
+      }),
     },
   },
 });

@@ -1,0 +1,25 @@
+---
+// A thumbnail that opens the photo viewer; it links to the full file for modified clicks.
+import type { Item } from "../data/timeline.ts";
+import { small } from "../lib/timeline.ts";
+
+interface Props {
+  item: Item;
+  i: number;
+  // a count laid over the photo
+  more?: string;
+}
+
+const { item, i, more } = Astro.props;
+const photo = item.images![i]!;
+---
+
+<a
+  class="shot"
+  href={photo.src}
+  data-item={item.id}
+  data-i={i}
+  data-more={more}
+>
+  <img src={small(photo.src)} alt={photo.alt} loading="lazy" decoding="async" />
+</a>

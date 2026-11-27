@@ -1,0 +1,29 @@
+---
+// Up to `max` thumbnails; the last one counts the photos left for the viewer.
+import type { Item } from "../data/timeline.ts";
+import Shot from "./Shot.astro";
+
+interface Props {
+  item: Item;
+  shots: number[];
+  max: number;
+}
+
+const { item, shots, max } = Astro.props;
+---
+
+{shots.length > 0 && (
+  <div class="strip">
+    {shots.slice(0, max).map((i, k) => (
+      <Shot
+        item={item}
+        i={i}
+        more={
+          k === max - 1 && shots.length > max
+            ? `+${shots.length - max}`
+            : undefined
+        }
+      />
+    ))}
+  </div>
+)}

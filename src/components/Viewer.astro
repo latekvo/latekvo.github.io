@@ -1,0 +1,33 @@
+---
+// The photo viewer, and the photos it steps through: each item's, as of the build.
+import type { View } from "../lib/timeline.ts";
+
+interface Props {
+  view: View;
+}
+
+const photos = Object.fromEntries(
+  Astro.props.view.items
+    .filter((it) => it.images?.length)
+    .map((it) => [it.id, { title: it.title, images: it.images }]),
+);
+// Inside a script element, "</script>" in a caption would end it.
+const json = JSON.stringify(photos).replace(/</g, "\\u003c");
+---
+
+<dialog class="lightbox" aria-label="Photo">
+  <figure>
+    <img alt="" />
+    <figcaption aria-live="polite"></figcaption>
+  </figure>
+  <button class="lightbox-step" data-step="-1" aria-label="Previous photo">
+    ‹
+  </button>
+  <button class="lightbox-step" data-step="1" aria-label="Next photo">
+    ›
+  </button>
+  <button class="lightbox-close" aria-label="Close" autofocus>
+    ×
+  </button>
+</dialog>
+<script is:inline type="application/json" id="photos" set:html={json} />

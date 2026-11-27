@@ -1,0 +1,30 @@
+---
+// One-time things (hackathons, talks, contests), newest first.
+import type { View } from "../lib/timeline.ts";
+import { fmt, toMonth } from "../lib/timeline.ts";
+import Links from "./Links.astro";
+import Strip from "./Strip.astro";
+
+interface Props {
+  view: View;
+}
+
+const { items, laneNo } = Astro.props.view;
+const events = items
+  .filter((it) => it.kind === "event")
+  .sort((a, b) => toMonth(b.date) - toMonth(a.date));
+---
+
+<ol class="events">
+  {events.map((it) => (
+    <li class="event" id={it.id} data-lane={laneNo[it.lane]}>
+      <time class="label">{fmt(toMonth(it.date))}</time>
+      <div class="event-body">
+        <h3 class="event-title" set:html={it.title} />
+        <p set:html={it.text} />
+        <Links links={it.links} />
+      </div>
+      <Strip item={it} shots={(it.images || []).map((_, i) => i)} max={3} />
+    </li>
+  ))}
+</ol>

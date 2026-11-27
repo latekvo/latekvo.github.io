@@ -1,0 +1,59 @@
+---
+// Projects: a tile for everything with photos, newest first, then the rest as plain rows.
+import type { Item } from "../data/timeline.ts";
+import type { View } from "../lib/timeline.ts";
+import { fmtYears, toMonth } from "../lib/timeline.ts";
+import Links from "./Links.astro";
+import Shot from "./Shot.astro";
+
+interface Props {
+  view: View;
+}
+
+const { items, lanes, laneNo, ongoing, lastMonth } = Astro.props.view;
+const newestFirst = (a: Item, b: Item) => lastMonth(b) - lastMonth(a);
+const tiles = items.filter((it) => it.images?.length).sort(newestFirst);
+const plain = items
+  .filter((it) => !it.images?.length && it.kind !== "event")
+  .sort(newestFirst);
+const years = (it: Item) =>
+  fmtYears(toMonth(it.date), lastMonth(it), ongoing(it));
+---
+
+<div class="tiles">
+  {tiles.map((it) => (
+    <article
+      class:list={["tile", { "is-feature": it.feature }]}
+      id={it.kind === "event" ? undefined : it.id}
+      data-lane={laneNo[it.lane]}
+    >
+      <Shot
+        item={it}
+        i={0}
+        more={it.images!.length > 1 ? `${it.images!.length}` : undefined}
+      />
+      <h3 class="tile-title" set:html={it.title} />
+      <p class="tile-meta label">
+        <span class="lane-name">{lanes[laneNo[it.lane]! - 1]!.label}</span>
+        <time>{years(it)}</time>
+        {it.agents && <span class="agents">agents</span>}
+      </p>
+      <p class="tile-text" set:html={it.text} />
+      <Links links={it.links} />
+    </article>
+  ))}
+</div>
+{plain.length > 0 && (
+  <ul class="plain">
+    {plain.map((it) => (
+      <li id={it.id} data-lane={laneNo[it.lane]}>
+        <span class="plain-title" set:html={it.title} />
+        <span class="plain-body">
+          <span set:html={it.text} />
+          <Links links={it.links} />
+        </span>
+        <time class="label">{years(it)}</time>
+      </li>
+    ))}
+  </ul>
+)}

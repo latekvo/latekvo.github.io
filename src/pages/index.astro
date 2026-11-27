@@ -1,11 +1,28 @@
 ---
+import { SITE_NOW } from "astro:env/server";
 import Base from "../layouts/Base.astro";
+import Events from "../components/Events.astro";
 import Hero from "../components/Hero.astro";
-import { links, path, projects, work } from "../data/site";
+import Library from "../components/Library.astro";
+import Timeline from "../components/Timeline.astro";
+import Viewer from "../components/Viewer.astro";
+import { links, work } from "../data/site";
+import { asOf, fmt, toMonth } from "../lib/timeline.ts";
 import { getStats } from "../lib/stats";
+import "../styles/timeline.css";
 
 const stats = await getStats();
-const year = new Date().getFullYear();
+const today = new Date();
+const view = asOf(
+  SITE_NOW ? toMonth(SITE_NOW) : today.getFullYear() * 12 + today.getMonth(),
+);
+const year = Math.floor(view.now / 12);
+// What fills each lane today, and the stretch of it under way.
+const current = view.lanes.map((lane) => {
+  const p = view.periods.find((p) => p.lane === lane.id && p.ongoing);
+  const phase = p?.phases?.filter((ph) => toMonth(ph.start) <= view.now).at(-1);
+  return { lane, p, sub: phase?.title ?? p?.sub };
+});
 ---
 
 <Base
@@ -55,6 +72,20 @@ const year = new Date().getFullYear();
         <em>finger</em>. Now, how an <em>agent</em> sees, taps and debugs a
         running app.
       </p>
+      <ol class="now-lanes">
+        {current.map(({ lane, p, sub }) => (
+          <li data-lane={view.laneNo[lane.id]}>
+            <span class="label lane-name">{lane.label}</span>
+            <strong class="now-title" set:html={p ? p.title : "-"} />
+            {p && (
+              <>
+                {sub && <span class="now-sub" set:html={sub} />}
+                <span class="label now-since">since {fmt(p.s)}</span>
+              </>
+            )}
+          </li>
+        ))}
+      </ol>
     </section>
 
     <section class="section" aria-labelledby="work-heading">
@@ -83,35 +114,27 @@ const year = new Date().getFullYear();
       </ol>
     </section>
 
-    <section class="section" aria-labelledby="projects-heading">
-      <h2 class="label" id="projects-heading">
-        Side projects
-      </h2>
-      <ul class="rows">
-        {projects.map((p) => (
-          <li>
-            <a class="row" href={p.href}>
-              <span class="row-title">{p.title}</span>
-              <span class="row-body">{p.body}</span>
-              <span class="label row-year">{p.year}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-
-    <section class="section" aria-labelledby="path-heading">
+    <section class="section" id="path" aria-labelledby="path-heading">
       <h2 class="label" id="path-heading">
         Path
       </h2>
-      <ol class="path">
-        {path.map((step) => (
-          <li>
-            <span class="label">{step.year}</span>
-            <span>{step.text}</span>
-          </li>
-        ))}
-      </ol>
+      <Timeline view={view} />
+    </section>
+
+    <section class="section" id="projects" aria-labelledby="projects-heading">
+      <h2 class="label" id="projects-heading">
+        Projects
+      </h2>
+      <div>
+        <Library view={view} />
+      </div>
+    </section>
+
+    <section class="section" id="events" aria-labelledby="events-heading">
+      <h2 class="label" id="events-heading">
+        Events
+      </h2>
+      <Events view={view} />
     </section>
 
     <footer class="section contact" aria-labelledby="contact-heading">
@@ -134,6 +157,7 @@ const year = new Date().getFullYear();
       </div>
     </footer>
   </main>
+  <Viewer view={view} />
 </Base>
 
 <style>
@@ -236,6 +260,30 @@ const year = new Date().getFullYear();
     color: var(--accent);
   }
 
+  .now-lanes {
+    grid-column: -2 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: clamp(16px, 3vw, 40px);
+  }
+  .now-lanes li {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    padding-top: 14px;
+    border-top: 2px solid var(--c);
+  }
+  .now-title {
+    font-size: 20px;
+    font-weight: 560;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+  .now-sub {
+    color: var(--muted);
+  }
+
   /* ---- work ---- */
 
   .work {
@@ -326,46 +374,6 @@ const year = new Date().getFullYear();
     outline-offset: 8px;
   }
 
-  /* ---- rows ---- */
-
-  .rows li + li {
-    border-top: 1px solid var(--faint);
-  }
-  .row {
-    display: grid;
-    grid-template-columns: minmax(150px, 0.9fr) minmax(0, 2.4fr) auto;
-    align-items: baseline;
-    gap: 24px;
-    padding: 14px 0;
-  }
-  .rows li:first-child .row {
-    padding-top: 0;
-  }
-  .row-title {
-    font-weight: 560;
-  }
-  .row-body {
-    color: var(--muted);
-    transition: color 0.3s;
-  }
-  @media (hover: hover) {
-    .row:hover .row-body {
-      color: var(--fg);
-    }
-  }
-
-  /* ---- path ---- */
-
-  .path {
-    display: grid;
-    gap: 10px;
-  }
-  .path li {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    align-items: baseline;
-  }
-
   /* ---- contact ---- */
 
   .contact {
@@ -409,6 +417,12 @@ const year = new Date().getFullYear();
     letter-spacing: 0;
   }
 
+  @media (max-width: 640px) {
+    .now-lanes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   @media (max-width: 720px) {
     .section {
       grid-template-columns: minmax(0, 1fr);
@@ -416,14 +430,6 @@ const year = new Date().getFullYear();
     }
     .section > .label {
       padding-top: 0;
-    }
-    .row {
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 4px 16px;
-    }
-    .row-body {
-      grid-column: 1 / -1;
-      grid-row: 2;
     }
   }
 
