@@ -453,7 +453,18 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
     await p.goto(SITE);
     await p.keyboard.press("Tab");
     const r = await p.evaluate(() => {
-      document.querySelector(".tl .pin").focus(); // opens its card
+      const [pin, other] = document.querySelectorAll(
+        ".tl .pin:not(:has(.is-agents))",
+      );
+      pin.focus(); // opens its card
+      const look = (e) => {
+        const c = getComputedStyle(e.querySelector(".pin-label, .head-title"));
+        return [
+          c.color,
+          c.textDecorationLine,
+          getComputedStyle(e).outlineStyle,
+        ];
+      };
       const card = document.querySelector(".peek");
       const tl = document.querySelector(".tl");
       scrollTo({
@@ -469,6 +480,14 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
         fills: css.map((c) => c.backgroundColor),
         exact: css.map((c) => c.printColorAdjust),
         card: !card.hidden && getComputedStyle(card).display,
+        open: look(pin).join(),
+        shut: look(other).join(),
+        head: (() => {
+          const head = document.querySelector(".tl .head:not(.is-current)");
+          const shut = look(head).join();
+          head.setAttribute("aria-expanded", "true");
+          return [look(head).join(), shut];
+        })(),
         lanes: Math.round(
           tl.getBoundingClientRect().top -
             document.querySelector(".tl-lanes").getBoundingClientRect().bottom,
@@ -491,6 +510,10 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
       check(
         r.card === "none",
         `print: an open card's display is ${r.card}, not none`,
+      );
+      check(
+        r.open === r.shut && r.head[0] === r.head[1],
+        `print: the open card's stop prints as ${r.open}, others as ${r.shut}; a period head as ${r.head[0]}, not ${r.head[1]}`,
       );
       check(
         r.lanes >= 0,

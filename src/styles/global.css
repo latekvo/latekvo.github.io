@@ -126,6 +126,11 @@ a {
   outline-offset: 3px;
   border-radius: 2px;
 }
+@media print {
+  :focus-visible {
+    outline: none;
+  }
+}
 
 ::selection {
   background: var(--accent);

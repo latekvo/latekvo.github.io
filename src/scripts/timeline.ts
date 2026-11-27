@@ -254,8 +254,8 @@ document.addEventListener("focusin", (ev) => {
     settling = inView(t) ? null : t;
   } else if (!el(ev.target)?.closest(".peek, .lightbox")) hidePeek(); // a photo opened from the card returns to it
 });
-// Focus scrolls an out-of-view stop in after focusin, smoothly unless motion is reduced, so its
-// card is placed again once that scroll ends with the stop in view. Other ends can come first: a
+// Focus can scroll an out-of-view stop in after focusin (smoothly, in Chromium), so its card is
+// placed again once that scroll ends with the stop in view. Other ends can come first: a
 // wheel turned mid-way fires one while the scroll carries on, so an end counts once the page
 // holds still for a frame after it; one from an earlier scroll can land before this one starts.
 // Where scrollend isn't supported, a pause in scrolling stands in for it, which a slow device can

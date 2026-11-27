@@ -169,9 +169,11 @@
 .head time {
   margin-top: 3px;
 }
-.head:hover .head-title,
-.head[aria-expanded] .head-title {
-  color: var(--c);
+@media screen {
+  .head:hover .head-title,
+  .head[aria-expanded] .head-title {
+    color: var(--c);
+  }
 }
 
 .phase {
@@ -190,12 +192,14 @@
 .pin:has(.is-agents) .pin-label {
   color: var(--muted);
 }
-.pin:hover .pin-label,
-.pin[aria-expanded] .pin-label {
-  color: var(--c);
-  text-decoration: underline;
-  text-decoration-color: var(--c);
-  text-underline-offset: 3px;
+@media screen {
+  .pin:hover .pin-label,
+  .pin[aria-expanded] .pin-label {
+    color: var(--c);
+    text-decoration: underline;
+    text-decoration-color: var(--c);
+    text-underline-offset: 3px;
+  }
 }
 .mark {
   position: absolute;
