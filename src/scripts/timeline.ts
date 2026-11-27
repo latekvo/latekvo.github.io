@@ -31,10 +31,12 @@ let settleTimer: number | undefined;
 const el = (t: EventTarget | null) => (t instanceof Element ? t : null);
 const peekTarget = (t: EventTarget | null) =>
   el(t)?.closest<HTMLElement>(".tl .pin[data-dot], .tl .head") ?? null;
+// Phones' card: a sheet along the bottom of the screen (see timeline.css).
+const sheet = () => getComputedStyle(peek).position === "fixed";
 const esc = (text: string) =>
   text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function showPeek(target: HTMLElement, hovered = false) {
+function showPeek(target: HTMLElement) {
   clearTimeout(hideTimer);
   clearTimeout(switchTimer);
   if (peekFor !== target) {
@@ -46,13 +48,13 @@ function showPeek(target: HTMLElement, hovered = false) {
     target.after(peek); // next in tab order, so its links and photos are reachable from the keyboard
   }
   peek.hidden = false;
-  peek.style.maxHeight = "";
+  // Measured from the corner: where the last card sat may run past the page and add a scrollbar.
+  Object.assign(peek.style, { maxHeight: "", left: "0px", top: "0px" });
   const r = target.getBoundingClientRect();
-  if (getComputedStyle(peek).position === "fixed") {
-    // The phone sheet sits where CSS puts it; scroll so it doesn't cover what it describes, but
-    // not from under a hovering mouse (a narrow or zoomed-in window).
+  if (sheet()) {
+    // The sheet sits where CSS puts it; scroll so it doesn't cover what it describes.
     const covered = r.bottom + 8 - peek.getBoundingClientRect().top;
-    if (covered > 0 && !hovered) scrollBy(0, covered);
+    if (covered > 0) scrollBy(0, covered);
     return;
   }
   const tl = target.closest(".tl")!.getBoundingClientRect();
@@ -138,8 +140,9 @@ document.addEventListener("click", (ev) => {
   }
   const target = peekTarget(t);
   const button = target?.tagName === "BUTTON"; // a period with nothing to link to
-  // Touch has no hover: the first tap opens the card, a second one follows the link.
-  const tap = ev.detail > 0 && pointer !== "mouse";
+  // Touch has no hover, and a sheet opened by hovering would cover the dots below: the first tap
+  // or click opens the card, a second one follows the link.
+  const tap = ev.detail > 0 && (pointer !== "mouse" || sheet());
   if (target && peekFor !== target && (tap || button)) {
     ev.preventDefault();
     return showPeek(target);
@@ -203,17 +206,17 @@ document.addEventListener(
   (ev) => (still = `${ev.clientX},${ev.clientY}`),
 );
 document.addEventListener("pointerover", (ev) => {
-  if (!moved(ev)) return;
+  if (!moved(ev) || sheet()) return;
   const t = peekTarget(ev.target);
   clearTimeout(switchTimer);
   // Another dot under a moving pointer may only be on its way into the open card.
   if (t && peekFor && t !== peekFor)
-    switchTimer = setTimeout(() => showPeek(t, true), 120);
-  else if (t && !peekFor) showPeek(t, true);
+    switchTimer = setTimeout(() => showPeek(t), 120);
+  else if (t && !peekFor) showPeek(t);
   else if (t || el(ev.target)?.closest(".peek")) clearTimeout(hideTimer); // re-placing the open card would reset its scroll
 });
 document.addEventListener("pointerout", (ev) => {
-  if (!moved(ev)) return;
+  if (!moved(ev) || sheet()) return;
   const to = el(ev.relatedTarget);
   if (to && peekTarget(ev.target)?.contains(to)) return; // between parts of one dot
   clearTimeout(switchTimer);

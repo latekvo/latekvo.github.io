@@ -547,23 +547,41 @@ const titles = (p, sel) =>
   );
   await p.close();
 
-  // In a mouse window as narrow as a phone's, the card is the sheet; hovering a low dot leaves the
-  // page where it is.
+  // In a mouse window as narrow as a phone's, the card is the sheet: crossing dots on the way to
+  // another opens nothing and leaves the page still; a click opens that dot's own card, a second
+  // follows its link.
   p = await open({ viewport: { width: 600, height: 800 } });
-  const low = await p.evaluate(() => {
-    const d = [...document.querySelectorAll(".tl .pin")][12];
+  const [via, to, still0] = await p.evaluate(() => {
+    const pins = [...document.querySelectorAll(".tl .pin")];
     scrollTo({
-      top: scrollY + d.getBoundingClientRect().top - 650,
+      top: scrollY + pins[12].getBoundingClientRect().top - 650,
       behavior: "instant",
     });
-    const b = d.getBoundingClientRect();
-    return [b.left + 6, b.top + b.height / 2, scrollY];
+    const at = (e) => {
+      const r = e.getBoundingClientRect();
+      return [r.left + 6, r.top + r.height / 2, e.dataset.dot, e.hash];
+    };
+    return [at(pins[11]), at(pins[12]), scrollY];
   });
-  await p.mouse.move(low[0], low[1]);
-  await p.waitForTimeout(200);
+  await p.mouse.move(via[0], via[1], { steps: 4 });
+  await p.mouse.move(to[0], to[1], { steps: 4 });
+  await p.waitForTimeout(400);
   check(
-    !(await peek(p)).hidden && (await p.evaluate(() => scrollY)) === low[2],
-    `hovering a dot in a 600px mouse window scrolls the page by ${(await p.evaluate(() => scrollY)) - low[2]}px`,
+    (await peek(p)).hidden && (await p.evaluate(() => scrollY)) === still0,
+    `crossing dots in a 600px mouse window: card ${JSON.stringify(await peek(p))}, page moved ${(await p.evaluate(() => scrollY)) - still0}px`,
+  );
+  await p.mouse.click(to[0], to[1]);
+  const opened = await p.evaluate(
+    () => document.querySelector(".tl [aria-expanded]")?.dataset.dot,
+  );
+  check(
+    opened === to[2] && !(await peek(p)).hidden,
+    `a click in a 600px mouse window opens ${opened}, not ${to[2]}`,
+  );
+  await p.locator(`.tl [data-dot="${to[2]}"]`).click();
+  check(
+    (await p.evaluate(() => location.hash)) === to[3],
+    `a second click in a 600px mouse window leads to ${await p.evaluate(() => location.hash)}, not ${to[3]}`,
   );
   await p.close();
 
