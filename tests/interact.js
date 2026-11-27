@@ -501,7 +501,10 @@ const titles = (p, sel) =>
   await p.close();
 
   // With motion allowed, Tab scrolls smoothly; each card ends up on screen beside its stop.
-  p = await open({ reducedMotion: "no-preference" });
+  p = await open({
+    reducedMotion: "no-preference",
+    viewport: { width: 1440, height: 900 }, // where the first stop's card used to land off screen
+  });
   await p.locator("#work-heading").evaluate((e) => {
     e.scrollIntoView({ behavior: "instant" });
     document
@@ -509,7 +512,7 @@ const titles = (p, sel) =>
       .focus({ preventScroll: true });
   });
   const offscreen = [];
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 20; i++) {
     await p.keyboard.press("Tab");
     for (
       let last = -1, y;
