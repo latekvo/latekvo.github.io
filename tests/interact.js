@@ -810,6 +810,43 @@ const titles = (p, sel) =>
     covered.length === 0,
     `a wheel during Shift+Tab's scroll leaves the sheet over its stop: ${covered.join(", ")}`,
   );
+  // A scroll that ends before focus scrolls the stop in leaves the sheet waiting for that one.
+  const waited = await p.evaluate(() => {
+    const pin = [...document.querySelectorAll(".tl .pin")].find((e) =>
+      document
+        .querySelector(`template[data-card="${e.dataset.dot}"]`)
+        .content.querySelector(".strip"),
+    );
+    scrollTo({
+      top: scrollY + pin.getBoundingClientRect().top + 300,
+      behavior: "instant",
+    });
+    return pin.dataset.dot;
+  });
+  await settled();
+  await p.evaluate((dot) => {
+    document
+      .querySelector(`.tl [data-dot="${dot}"]`)
+      .focus({ preventScroll: true });
+    scrollBy({ top: -100, behavior: "instant" });
+  }, waited);
+  await settled();
+  await p.evaluate(
+    (dot) =>
+      document
+        .querySelector(`.tl [data-dot="${dot}"]`)
+        .scrollIntoView({ block: "center", behavior: "smooth" }),
+    waited,
+  );
+  await settled();
+  const uncovered = await p.evaluate(() => [
+    document.activeElement.getBoundingClientRect().bottom,
+    document.querySelector(".peek").getBoundingClientRect().top,
+  ]);
+  check(
+    uncovered[0] <= uncovered[1],
+    `after an early scroll end, the sheet covers ${waited} (${Math.round(uncovered[0])} > ${Math.round(uncovered[1])})`,
+  );
   await p.close();
 
   // Without scrollend, a pause in scrolling stands in for it; a card closed before that pause ends
@@ -850,23 +887,27 @@ const titles = (p, sel) =>
     !ghost && (await peek(p)).hidden,
     `without scrollend, a card closed mid-scroll comes back: ${JSON.stringify(await peek(p))}`,
   );
-  // That pause still places the sheet clear of a stop focus scrolled in.
+  // That pause still places the sheet clear of a stop focus scrolled in: here one whose card has
+  // photos, centred under its tall sheet by Shift+Tab's scroll.
   const below = await p.evaluate(() => {
-    const pins = [...document.querySelectorAll(".tl .pin")];
-    const to = pins[pins.length >> 2];
+    const to = [...document.querySelectorAll(".tl .pin")].find((e) =>
+      document
+        .querySelector(`template[data-card="${e.dataset.dot}"]`)
+        .content.querySelector(".strip"),
+    );
     const stops = [
       ...document.querySelectorAll("main a[href], main button"),
     ].filter((e) => !e.closest(".peek"));
     scrollTo({
-      top: scrollY + to.getBoundingClientRect().top - 1500,
+      top: scrollY + to.getBoundingClientRect().top + 1500,
       behavior: "instant",
     });
-    stops[stops.indexOf(to) - 1].focus({ preventScroll: true });
+    stops[stops.indexOf(to) + 1].focus({ preventScroll: true });
     return to.dataset.dot;
   });
   await p.keyboard.press("Escape");
   await settled();
-  await p.keyboard.press("Tab");
+  await p.keyboard.press("Shift+Tab");
   await settled();
   await p.waitForTimeout(300);
   const clear = await p.evaluate(() => [
@@ -876,7 +917,7 @@ const titles = (p, sel) =>
   ]);
   check(
     clear[0] === below && clear[1] <= clear[2],
-    `without scrollend, Tab to ${below} leaves ${clear[0]} at ${Math.round(clear[1])}, under the sheet at ${Math.round(clear[2])}`,
+    `without scrollend, Shift+Tab to ${below} leaves ${clear[0]} at ${Math.round(clear[1])}, under the sheet at ${Math.round(clear[2])}`,
   );
   await p.close();
 
