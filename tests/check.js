@@ -208,7 +208,7 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   });
-  const widths = [1920, 1280, 390];
+  const widths = [1920, 1280, 390, 320];
   for (const width of widths) {
     const tag = `@${width}`;
     const p = await browser.newPage({
@@ -235,7 +235,7 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
         for (const cell of document.querySelectorAll(".tl .cell")) {
           const box = cell.getBoundingClientRect();
           for (const el of cell.querySelectorAll(
-            ".pin-label, .head-title, .head-sub, .phase",
+            ".pin-label, .head-title, .head-sub, .phase, .redacted",
           )) {
             const b = el.getBoundingClientRect();
             if (b.right > box.right + 0.5)

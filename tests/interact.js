@@ -240,7 +240,16 @@ const titles = (p, sel) =>
     byId[await tile.getAttribute("data-item")].title,
   );
   check((await cap())?.includes(tileTitle), `tile viewer: ${await cap()}`);
+  // The page behind holds still while the viewer is open.
+  const held = await p.evaluate(() => scrollY);
+  await p.mouse.move(640, 450);
+  await p.mouse.wheel(0, 1200);
+  await p.waitForTimeout(150);
   await p.keyboard.press("Escape");
+  check(
+    (await p.evaluate(() => scrollY)) === held,
+    `scrolling in the viewer moved the page by ${(await p.evaluate(() => scrollY)) - held}px`,
+  );
   await p.close();
 
   // Touch: the first tap opens the card as a sheet, the second follows the link.
@@ -787,17 +796,31 @@ const titles = (p, sel) =>
     check(got === since, `Now in ${now} dates the lanes ${got}`);
     await p.close();
   }
-  // The redacted name never breaks across lines, even in a phone's narrowest lane.
-  p = await open(
-    { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true },
-    AS_OF["2025-03"],
-  );
-  const split = await p.$$eval(
-    ".redacted",
-    (es) => es.filter((e) => e.getClientRects().length > 1).length,
-  );
-  check(!split, `${split} redacted names break across lines at 360px`);
-  await p.close();
+  // The redacted name, even as the current period, keeps to one line and its own lane on phones.
+  for (const width of [320, 360, 390]) {
+    p = await open(
+      { viewport: { width, height: 800 }, isMobile: true, hasTouch: true },
+      AS_OF["2025-03"],
+    );
+    const bad = await p.$$eval(
+      ".redacted",
+      (es) =>
+        es.filter((e) => {
+          const cell = e.closest(".cell, li, article, .event");
+          return (
+            e.getClientRects().length > 1 ||
+            (cell &&
+              e.getBoundingClientRect().right >
+                cell.getBoundingClientRect().right + 0.5)
+          );
+        }).length,
+    );
+    check(
+      !bad,
+      `${bad} redacted names break or leave their lane at ${width}px`,
+    );
+    await p.close();
+  }
   // As of a past month: photos that only later milestones show appear nowhere (not in a card,
   // nor in the viewer), and every milestone due has a dot whose card shows the photos it lists.
   // In August 2024, rngh's first photo belongs to both a due and a later milestone.
@@ -1073,6 +1096,15 @@ const titles = (p, sel) =>
   );
   for (const q of p.context().pages()) if (q !== p) await q.close();
   await p.close();
+  // A caption with a long domain in it wraps on the narrowest phone instead of widening the viewer.
+  p = await open({ viewport: { width: 320, height: 640 } });
+  await p.locator("#appcontrolbench .shot").first().click();
+  const wider = await p.evaluate(() => {
+    const d = document.querySelector(".lightbox");
+    return d.scrollWidth - d.clientWidth;
+  });
+  check(!wider, `the viewer scrolls sideways by ${wider}px at 320px`);
+  await p.close();
   // Beside a classic scrollbar (Windows, Linux) the viewer spans the viewport, not the scrollbar too.
   const bars = await chromium.launch({
     executablePath: CHROMIUM,
@@ -1081,14 +1113,24 @@ const titles = (p, sel) =>
   p = await bars.newPage({ viewport: { width: 1280, height: 900 } });
   p.on("pageerror", (e) => errors.push(String(e)));
   await p.goto(SITE);
+  const mainWidth = () =>
+    p.evaluate(
+      () => document.querySelector("main").getBoundingClientRect().width,
+    );
+  const wide = await mainWidth();
+  const viewport = await p.evaluate(() => document.documentElement.clientWidth);
   await p.locator("#jet-engine .shot").first().click();
+  check(
+    (await mainWidth()) === wide,
+    `opening the viewer reflows the page behind from ${wide}px to ${await mainWidth()}px`,
+  );
   const span = await p.evaluate(() => [
     document.querySelector(".lightbox").getBoundingClientRect().width,
-    document.documentElement.clientWidth,
+    document.documentElement.scrollWidth,
   ]);
   check(
-    span[0] === span[1] && span[1] < 1280,
-    `viewer ${span[0]}px wide on a ${span[1]}px viewport`,
+    viewport < 1280 && span[0] === 1280 && span[1] === 1280,
+    `the open viewer is ${span[0]}px wide, the page ${span[1]}px, in a 1280px window`,
   );
   await bars.close();
   // An item id may start with a digit: tsp renamed 2opt-tsp in the page, before its script runs.

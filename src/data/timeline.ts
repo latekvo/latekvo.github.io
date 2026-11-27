@@ -1588,7 +1588,7 @@ export const items: Item[] = [
       },
       {
         src: "/media/kairos/corridor-test.webp",
-        alt: "Office corridor with the sound source circled in orange in a doorway; a laptop in the foreground shows the Kairos dome with a bright spot and a direction ray",
+        alt: "Office corridor with the test's sound source, a small white quadcopter, circled in orange in a doorway; a laptop in the foreground shows the Kairos dome with a bright spot and a direction ray",
         caption: "Indoor test with a sound source, March 2026",
       },
       {

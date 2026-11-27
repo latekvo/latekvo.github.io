@@ -147,11 +147,16 @@
   text-align: left;
   cursor: pointer;
 }
+/* Lanes are narrow on phones: hyphenate where the language allows, break anywhere else. */
+.head,
+.pin {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
 .head-title {
   font-size: 17px;
   font-weight: 560;
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
   transition: color 0.2s;
 }
 .head.is-current .head-title {
@@ -181,7 +186,6 @@
   padding-left: var(--label-x);
   font-size: 15px;
   line-height: 1.35;
-  overflow-wrap: anywhere;
 }
 .pin:has(.is-agents) .pin-label {
   color: var(--muted);
@@ -494,6 +498,10 @@
   .head.is-current .head-title {
     font-size: 16px;
   }
+  .head .redacted {
+    font-size: 10px; /* fits a 320px phone's lane unbroken */
+    letter-spacing: -0.02em;
+  }
   .head-sub {
     font-size: 11.5px;
   }
@@ -567,6 +575,7 @@
 }
 .lightbox figcaption {
   max-width: 60ch;
+  overflow-wrap: anywhere; /* a domain in a caption would widen the viewer on a phone */
   text-align: center;
   font-size: 15px;
   line-height: 1.45;

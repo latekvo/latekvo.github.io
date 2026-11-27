@@ -108,10 +108,24 @@ function showShot(id: string, i: number) {
   dlg.querySelector("figcaption")!.innerHTML =
     `${im.caption || esc(im.alt)}<span><a href="#${id}">${title}</a>${n > 1 ? ` · ${i + 1}&nbsp;/&nbsp;${n}` : ""}</span>`;
   dlg.classList.toggle("is-single", n === 1);
-  if (!dlg.open) dlg.showModal();
-  else if (!dlg.contains(document.activeElement))
+  if (!dlg.open) {
+    // The page behind holds still, padded for the scrollbar it loses so nothing shifts.
+    const bar = innerWidth - document.documentElement.clientWidth;
+    Object.assign(document.documentElement.style, {
+      overflow: "hidden",
+      paddingRight: `${bar}px`,
+    });
+    dlg.showModal();
+  } else if (!dlg.contains(document.activeElement))
     dlg.querySelector<HTMLElement>(".lightbox-close")!.focus(); // was on the replaced caption link
 }
+
+dlg.addEventListener("close", () =>
+  Object.assign(document.documentElement.style, {
+    overflow: "",
+    paddingRight: "",
+  }),
+);
 
 document.addEventListener("click", (ev) => {
   const t = el(ev.target)!;
