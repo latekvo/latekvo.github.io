@@ -4,6 +4,7 @@
 // as of).
 const { chromium } = require("playwright-core");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { pathToFileURL } = require("url");
 
@@ -157,6 +158,29 @@ check(
     view.dots.length === expected,
     `src/lib/timeline.ts has ${view.dots.length} dots as of ${SITE_MONTH}, expected ${expected}`,
   );
+  // A wrong lane in a row dated after the build fails this build, not only the one that reaches it.
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "later-row-"));
+  fs.cpSync(path.join(ROOT, "src/lib"), path.join(tmp, "lib"), {
+    recursive: true,
+  });
+  fs.mkdirSync(path.join(tmp, "data"));
+  fs.writeFileSync(
+    path.join(tmp, "data/timeline.ts"),
+    `${fs.readFileSync(path.join(ROOT, "src/data/timeline.ts"), "utf8")}
+periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
+  );
+  const later = await import(pathToFileURL(path.join(tmp, "lib/timeline.ts")));
+  fs.rmSync(tmp, { recursive: true });
+  let threw = "";
+  try {
+    later.asOf(NOW);
+  } catch (e) {
+    threw = e.message;
+  }
+  check(
+    threw.includes("tertairy"),
+    `a 2999 period in lane "tertairy" builds as of ${SITE_MONTH}`,
+  );
   // Projects dates and orders an item no earlier than its latest dot.
   for (const it of view.items) {
     const last = Math.max(
@@ -176,6 +200,10 @@ check(
     ]),
     ...view.items.map((it) => [`[id="${it.id}"]`, count(it.title, it.text)]),
   ].filter(([, n]) => n);
+  // Agent-written work is marked wherever it's listed: rows and events have ids, tiles carry it too.
+  const agentRows = view.items
+    .filter((it) => it.agents && (it.kind === "event" || !it.images?.length))
+    .map((it) => it.id);
 
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -198,156 +226,163 @@ check(
     await p.locator("main .shot").first().click();
     await p.keyboard.press("Shift+Tab"); // the close button opens focused and is last
 
-    const r = await p.evaluate((redacted) => {
-      const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
+    const r = await p.evaluate(
+      ([redacted, agentRows]) => {
+        const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
 
-      // Timeline labels must stay inside their own lane's column.
-      const spills = [];
-      for (const cell of document.querySelectorAll(".tl .cell")) {
-        const box = cell.getBoundingClientRect();
-        for (const el of cell.querySelectorAll(
-          ".pin-label, .head-title, .head-sub, .phase",
-        )) {
-          const b = el.getBoundingClientRect();
-          if (b.right > box.right + 0.5)
-            spills.push(el.textContent.trim().slice(0, 30));
+        // Timeline labels must stay inside their own lane's column.
+        const spills = [];
+        for (const cell of document.querySelectorAll(".tl .cell")) {
+          const box = cell.getBoundingClientRect();
+          for (const el of cell.querySelectorAll(
+            ".pin-label, .head-title, .head-sub, .phase",
+          )) {
+            const b = el.getBoundingClientRect();
+            if (b.right > box.right + 0.5)
+              spills.push(el.textContent.trim().slice(0, 30));
+          }
         }
-      }
 
-      // WCAG AA text contrast against the nearest opaque background: main and the viewer. The
-      // hero's text sits on its photo, which no one colour stands for.
-      const ctx = Object.assign(document.createElement("canvas"), {
-        width: 1,
-        height: 1,
-      }).getContext("2d", { willReadFrequently: true });
-      const rgba = (c) => {
-        ctx.clearRect(0, 0, 1, 1);
-        ctx.fillStyle = c;
-        ctx.fillRect(0, 0, 1, 1);
-        return [...ctx.getImageData(0, 0, 1, 1).data];
-      };
-      const lum = (c) =>
-        c
-          .slice(0, 3)
-          .map((v) =>
-            (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+        // WCAG AA text contrast against the nearest opaque background: main and the viewer. The
+        // hero's text sits on its photo, which no one colour stands for.
+        const ctx = Object.assign(document.createElement("canvas"), {
+          width: 1,
+          height: 1,
+        }).getContext("2d", { willReadFrequently: true });
+        const rgba = (c) => {
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.fillStyle = c;
+          ctx.fillRect(0, 0, 1, 1);
+          return [...ctx.getImageData(0, 0, 1, 1).data];
+        };
+        const lum = (c) =>
+          c
+            .slice(0, 3)
+            .map((v) =>
+              (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4,
+            )
+            .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const bgOf = (el) => {
+          for (; el; el = el.parentElement) {
+            const c = rgba(getComputedStyle(el).backgroundColor);
+            if (c[3] > 200) return c;
+          }
+          return rgba(getComputedStyle(document.body).backgroundColor);
+        };
+        const lowContrast = new Set();
+        for (const el of document.querySelectorAll("main *, .lightbox *")) {
+          if (
+            ![...el.childNodes].some(
+              (n) => n.nodeType === 3 && n.textContent.trim(),
+            ) ||
+            !el.getClientRects().length
           )
-          .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-      const bgOf = (el) => {
-        for (; el; el = el.parentElement) {
-          const c = rgba(getComputedStyle(el).backgroundColor);
-          if (c[3] > 200) return c;
-        }
-        return rgba(getComputedStyle(document.body).backgroundColor);
-      };
-      const lowContrast = new Set();
-      for (const el of document.querySelectorAll("main *, .lightbox *")) {
-        if (
-          ![...el.childNodes].some(
-            (n) => n.nodeType === 3 && n.textContent.trim(),
-          ) ||
-          !el.getClientRects().length
-        )
-          continue;
-        const cs = getComputedStyle(el);
-        const bg = bgOf(el);
-        const fg = rgba(cs.color).map((v, i, c) =>
-          i < 3 ? (v * c[3] + bg[i] * (255 - c[3])) / 255 : 255,
-        );
-        const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
-        const size = parseFloat(cs.fontSize);
-        const large = size >= 24 || (size >= 18.66 && cs.fontWeight >= 700);
-        if ((hi + 0.05) / (lo + 0.05) < (large ? 3 : 4.5))
-          lowContrast.add(
-            `.${[...el.classList].join(".") || el.tagName.toLowerCase()} "${el.textContent.trim().slice(0, 24)}"`,
-          );
-      }
-
-      // The viewer has colours of its own; the page's accent and link colours may not show on it.
-      const viewer = document.querySelector(".lightbox");
-      const ratio = (color) => {
-        const bg = bgOf(viewer);
-        const c = rgba(color).map((v, i, c) =>
-          i < 3 ? (v * c[3] + bg[i] * (255 - c[3])) / 255 : 255,
-        );
-        const [hi, lo] = [lum(c), lum(bg)].sort((a, b) => b - a);
-        return (hi + 0.05) / (lo + 0.05);
-      };
-      const focused = document.activeElement;
-      const link = getComputedStyle(viewer.querySelector("figcaption a"));
-
-      // Counts laid over photos: legible whether the photo under them is white or black.
-      const counts = new Set();
-      for (const el of document.querySelectorAll("main .shot[data-more]")) {
-        const cs = getComputedStyle(el, "::after");
-        for (const under of [
-          [255, 255, 255, 255],
-          [0, 0, 0, 255],
-        ]) {
-          const bg = rgba(cs.backgroundColor).map((v, i, c) =>
-            i < 3 ? (v * c[3] + under[i] * (255 - c[3])) / 255 : 255,
-          );
+            continue;
+          const cs = getComputedStyle(el);
+          const bg = bgOf(el);
           const fg = rgba(cs.color).map((v, i, c) =>
             i < 3 ? (v * c[3] + bg[i] * (255 - c[3])) / 255 : 255,
           );
           const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
-          if ((hi + 0.05) / (lo + 0.05) < 4.5)
-            counts.add(
-              `${el.closest(".strip") ? "strip" : "tile"} ${cs.color} on ${cs.backgroundColor}`,
+          const size = parseFloat(cs.fontSize);
+          const large = size >= 24 || (size >= 18.66 && cs.fontWeight >= 700);
+          if ((hi + 0.05) / (lo + 0.05) < (large ? 3 : 4.5))
+            lowContrast.add(
+              `.${[...el.classList].join(".") || el.tagName.toLowerCase()} "${el.textContent.trim().slice(0, 24)}"`,
             );
         }
-      }
-      // DOM order is Tab and screen-reader order; the timeline's cells must follow it down the page.
-      const tops = [...document.querySelectorAll(".tl .cell")].map(
-        (c) => c.getBoundingClientRect().top,
-      );
-      const backJumps = tops.filter(
-        (t, i) => i && t < tops[i - 1] - 0.5,
-      ).length;
 
-      // The redacted client's name, on the page and in the cards: a placeholder whose title says why.
-      const marks = [
-        document,
-        ...[...document.querySelectorAll("template")].map((t) => t.content),
-      ].flatMap((root) => [...root.querySelectorAll(".redacted")]);
+        // The viewer has colours of its own; the page's accent and link colours may not show on it.
+        const viewer = document.querySelector(".lightbox");
+        const ratio = (color) => {
+          const bg = bgOf(viewer);
+          const c = rgba(color).map((v, i, c) =>
+            i < 3 ? (v * c[3] + bg[i] * (255 - c[3])) / 255 : 255,
+          );
+          const [hi, lo] = [lum(c), lum(bg)].sort((a, b) => b - a);
+          return (hi + 0.05) / (lo + 0.05);
+        };
+        const focused = document.activeElement;
+        const link = getComputedStyle(viewer.querySelector("figcaption a"));
 
-      // Every section's content keeps to one column.
-      const rights = [
-        ...document.querySelectorAll(
-          ".now-lanes, .work, .timeline, .tiles, .events",
-        ),
-      ].map((e) => Math.round(e.getBoundingClientRect().right));
+        // Counts laid over photos: legible whether the photo under them is white or black.
+        const counts = new Set();
+        for (const el of document.querySelectorAll("main .shot[data-more]")) {
+          const cs = getComputedStyle(el, "::after");
+          for (const under of [
+            [255, 255, 255, 255],
+            [0, 0, 0, 255],
+          ]) {
+            const bg = rgba(cs.backgroundColor).map((v, i, c) =>
+              i < 3 ? (v * c[3] + under[i] * (255 - c[3])) / 255 : 255,
+            );
+            const fg = rgba(cs.color).map((v, i, c) =>
+              i < 3 ? (v * c[3] + bg[i] * (255 - c[3])) / 255 : 255,
+            );
+            const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a);
+            if ((hi + 0.05) / (lo + 0.05) < 4.5)
+              counts.add(
+                `${el.closest(".strip") ? "strip" : "tile"} ${cs.color} on ${cs.backgroundColor}`,
+              );
+          }
+        }
+        // DOM order is Tab and screen-reader order; the timeline's cells must follow it down the page.
+        const tops = [...document.querySelectorAll(".tl .cell")].map(
+          (c) => c.getBoundingClientRect().top,
+        );
+        const backJumps = tops.filter(
+          (t, i) => i && t < tops[i - 1] - 0.5,
+        ).length;
 
-      return {
-        rights,
-        counts: [...counts],
-        backJumps,
-        ring: focused.matches(".lightbox :focus-visible")
-          ? ratio(getComputedStyle(focused).outlineColor)
-          : 0,
-        link: ratio(link.color),
-        underline: ratio(link.textDecorationColor),
-        overflow: document.documentElement.scrollWidth - innerWidth,
-        dupes: ids.filter((id, i) => ids.indexOf(id) !== i),
-        broken: [...document.querySelectorAll('a[href^="#"]')]
-          .map((a) => a.getAttribute("href"))
-          .filter((h) => !document.getElementById(h.slice(1))),
-        spills,
-        dots: document.querySelectorAll(".tl .pin").length,
-        lowContrast: [...lowContrast],
-        unredacted: redacted
-          .filter(
-            ([sel, n]) =>
-              document.querySelector(sel)?.querySelectorAll(".redacted")
-                .length !== n,
-          )
-          .map(([sel, n]) => `${sel} (${n})`),
-        redactedWrong: marks
-          .filter((e) => !e.title.trim() || e.textContent !== "[REDACTED]")
-          .map((e) => e.outerHTML),
-      };
-    }, redacted);
+        // The redacted client's name, on the page and in the cards: a placeholder whose title says why.
+        const marks = [
+          document,
+          ...[...document.querySelectorAll("template")].map((t) => t.content),
+        ].flatMap((root) => [...root.querySelectorAll(".redacted")]);
+
+        // Every section's content keeps to one column.
+        const rights = [
+          ...document.querySelectorAll(
+            ".now-lanes, .work, .timeline, .tiles, .events",
+          ),
+        ].map((e) => Math.round(e.getBoundingClientRect().right));
+
+        return {
+          unmarked: agentRows.filter(
+            (id) => !document.getElementById(id)?.querySelector(".agents"),
+          ),
+          rights,
+          counts: [...counts],
+          backJumps,
+          ring: focused.matches(".lightbox :focus-visible")
+            ? ratio(getComputedStyle(focused).outlineColor)
+            : 0,
+          link: ratio(link.color),
+          underline: ratio(link.textDecorationColor),
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          dupes: ids.filter((id, i) => ids.indexOf(id) !== i),
+          broken: [...document.querySelectorAll('a[href^="#"]')]
+            .map((a) => a.getAttribute("href"))
+            .filter((h) => !document.getElementById(h.slice(1))),
+          spills,
+          dots: document.querySelectorAll(".tl .pin").length,
+          lowContrast: [...lowContrast],
+          unredacted: redacted
+            .filter(
+              ([sel, n]) =>
+                document.querySelector(sel)?.querySelectorAll(".redacted")
+                  .length !== n,
+            )
+            .map(([sel, n]) => `${sel} (${n})`),
+          redactedWrong: marks
+            .filter((e) => !e.title.trim() || e.textContent !== "[REDACTED]")
+            .map((e) => e.outerHTML),
+        };
+      },
+      [redacted, agentRows],
+    );
     check(r.overflow <= 0, `${tag}: page scrolls sideways by ${r.overflow}px`);
+    check(!r.unmarked.length, `${tag}: agent-written ${r.unmarked} not marked`);
     check(
       new Set(r.rights).size === 1,
       `${tag}: sections end at different right edges: ${r.rights}`,

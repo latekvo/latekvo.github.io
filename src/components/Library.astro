@@ -1,5 +1,6 @@
 ---
-// Projects: a tile for everything with photos, newest first, then the rest as plain rows.
+// Projects: a tile for everything with photos, newest first, then the rest as plain rows. Events
+// without photos are left to the Events list.
 import type { Item } from "../data/timeline.ts";
 import type { View } from "../lib/timeline.ts";
 import { fmtYears, toMonth } from "../lib/timeline.ts";
@@ -52,7 +53,10 @@ const years = (it: Item) =>
           <span set:html={it.text} />
           <Links links={it.links} />
         </span>
-        <time class="label">{years(it)}</time>
+        <span class="label row-meta">
+          <time>{years(it)}</time>
+          {it.agents && <span class="agents">agents</span>}
+        </span>
       </li>
     ))}
   </ul>

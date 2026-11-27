@@ -503,7 +503,7 @@ const titles = (p, sel) =>
   // With motion allowed, Tab scrolls smoothly; each card ends up on screen beside its stop.
   p = await open({
     reducedMotion: "no-preference",
-    viewport: { width: 1440, height: 900 }, // where the first stop's card used to land off screen
+    viewport: { width: 1440, height: 900 }, // at 1280 these stops' cards land on screen even placed once
   });
   await p.locator("#work-heading").evaluate((e) => {
     e.scrollIntoView({ behavior: "instant" });

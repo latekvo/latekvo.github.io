@@ -240,7 +240,7 @@
   }
 }
 
-/* A name kept off the page; its title says why. */
+/* A name kept off the page; its title offers to tell. */
 .redacted {
   font-family: var(--mono);
   font-size: 0.85em;
@@ -377,7 +377,8 @@
   line-height: 1.2;
   letter-spacing: -0.015em;
 }
-.tile-meta {
+.tile-meta,
+.row-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
@@ -455,7 +456,8 @@
   padding-top: 0;
   border-top: 0;
 }
-.event time {
+.event .row-meta {
+  align-content: start;
   padding-top: 5px;
 }
 .event-title {

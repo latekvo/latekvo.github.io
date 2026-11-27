@@ -93,12 +93,18 @@ export function asOf(now: number) {
       e: ongoing(p) ? now : Math.min(toMonth(p.end ?? p.start), now),
       ongoing: ongoing(p),
     }));
-  for (const x of [...periods, ...items])
+  // Rows dated later too: a mistake there would otherwise fail the build that reaches them.
+  for (const x of [...allPeriods, ...allItems])
     if (!laneNo[x.lane])
       throw new Error(`"${x.id}" has unknown lane "${x.lane}"`);
   for (const lane of lanes) {
-    const own = periods
+    const own = allPeriods
       .filter((p) => p.lane === lane.id)
+      .map((p) => ({
+        id: p.id,
+        s: toMonth(p.start),
+        e: p.end === "now" ? Infinity : toMonth(p.end ?? p.start),
+      }))
       .sort((a, b) => a.s - b.s);
     for (let i = 1; i < own.length; i++)
       if (own[i]!.s <= own[i - 1]!.e)
