@@ -1105,7 +1105,8 @@ const titles = (p, sel) =>
   });
   check(!wider, `the viewer scrolls sideways by ${wider}px at 320px`);
   await p.close();
-  // Beside a classic scrollbar (Windows, Linux) the viewer spans the viewport, not the scrollbar too.
+  // With a classic scrollbar (Windows, Linux), the open viewer covers the whole window, nothing
+  // scrolls sideways, and the page behind keeps its width.
   const bars = await chromium.launch({
     executablePath: CHROMIUM,
     ignoreDefaultArgs: ["--hide-scrollbars"],

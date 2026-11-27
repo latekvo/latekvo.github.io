@@ -200,10 +200,8 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
     ]),
     ...view.items.map((it) => [`[id="${it.id}"]`, count(it.title, it.text)]),
   ].filter(([, n]) => n);
-  // Agent-written work is marked wherever it's listed: rows and events have ids, tiles carry it too.
-  const agentRows = view.items
-    .filter((it) => it.agents && (it.kind === "event" || !it.images?.length))
-    .map((it) => it.id);
+  // Agent-written work is marked wherever it's listed: its tile, plain row or event has its id.
+  const agentRows = view.items.filter((it) => it.agents).map((it) => it.id);
 
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",

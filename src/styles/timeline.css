@@ -423,12 +423,16 @@
   overflow-wrap: anywhere; /* long URLs and repo names would widen narrow columns */
 }
 
+/* One set of columns for every row, so a wider date or mark doesn't shift its row alone. */
 .plain {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.9fr) minmax(0, 2.4fr) auto;
   margin-top: 64px;
 }
 .plain li {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(150px, 0.9fr) minmax(0, 2.4fr) auto;
+  grid-template-columns: subgrid;
   align-items: baseline;
   gap: 4px 24px;
   padding: 14px 0;
@@ -529,7 +533,7 @@
     grid-column: auto;
   }
   .event,
-  .plain li {
+  .plain {
     grid-template-columns: minmax(0, 1fr);
   }
   .event .strip {
@@ -540,7 +544,7 @@
 /* ---- photo viewer ---- */
 
 .lightbox {
-  width: 100%; /* 100vw would run under a classic scrollbar */
+  width: 100%;
   max-width: none;
   height: 100dvh;
   max-height: none;
