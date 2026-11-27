@@ -34,7 +34,7 @@ const peekTarget = (t: EventTarget | null) =>
 const esc = (text: string) =>
   text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function showPeek(target: HTMLElement) {
+function showPeek(target: HTMLElement, hovered = false) {
   clearTimeout(hideTimer);
   clearTimeout(switchTimer);
   if (peekFor !== target) {
@@ -49,9 +49,10 @@ function showPeek(target: HTMLElement) {
   peek.style.maxHeight = "";
   const r = target.getBoundingClientRect();
   if (getComputedStyle(peek).position === "fixed") {
-    // The phone sheet sits where CSS puts it; scroll so it doesn't cover what it describes.
+    // The phone sheet sits where CSS puts it; scroll so it doesn't cover what it describes, but
+    // not from under a hovering mouse (a narrow or zoomed-in window).
     const covered = r.bottom + 8 - peek.getBoundingClientRect().top;
-    if (covered > 0) scrollBy(0, covered);
+    if (covered > 0 && !hovered) scrollBy(0, covered);
     return;
   }
   const tl = target.closest(".tl")!.getBoundingClientRect();
@@ -193,8 +194,8 @@ document.addEventListener("pointerover", (ev) => {
   clearTimeout(switchTimer);
   // Another dot under a moving pointer may only be on its way into the open card.
   if (t && peekFor && t !== peekFor)
-    switchTimer = setTimeout(() => showPeek(t), 120);
-  else if (t && !peekFor) showPeek(t);
+    switchTimer = setTimeout(() => showPeek(t, true), 120);
+  else if (t && !peekFor) showPeek(t, true);
   else if (t || el(ev.target)?.closest(".peek")) clearTimeout(hideTimer); // re-placing the open card would reset its scroll
 });
 document.addEventListener("pointerout", (ev) => {

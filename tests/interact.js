@@ -527,7 +527,7 @@ const titles = (p, sel) =>
       const b = k.getBoundingClientRect();
       const vh = document.documentElement.clientHeight;
       return b.top < 0 || b.bottom > vh
-        ? `${document.activeElement.dataset.dot || document.activeElement.dataset.period} (${Math.round(b.top)}-${Math.round(b.bottom)})`
+        ? `${document.activeElement.textContent.trim().slice(0, 24)} (${Math.round(b.top)}-${Math.round(b.bottom)})`
         : "";
     });
     if (r) offscreen.push(r);
@@ -535,6 +535,26 @@ const titles = (p, sel) =>
   check(
     !offscreen.length,
     `smooth scrolling leaves Tab-opened cards off screen: ${offscreen.join(", ")}`,
+  );
+  await p.close();
+
+  // In a mouse window as narrow as a phone's, the card is the sheet; hovering a low dot leaves the
+  // page where it is.
+  p = await open({ viewport: { width: 600, height: 800 } });
+  const low = await p.evaluate(() => {
+    const d = [...document.querySelectorAll(".tl .pin")][12];
+    scrollTo({
+      top: scrollY + d.getBoundingClientRect().top - 650,
+      behavior: "instant",
+    });
+    const b = d.getBoundingClientRect();
+    return [b.left + 6, b.top + b.height / 2, scrollY];
+  });
+  await p.mouse.move(low[0], low[1]);
+  await p.waitForTimeout(200);
+  check(
+    !(await peek(p)).hidden && (await p.evaluate(() => scrollY)) === low[2],
+    `hovering a dot in a 600px mouse window scrolls the page by ${(await p.evaluate(() => scrollY)) - low[2]}px`,
   );
   await p.close();
 
