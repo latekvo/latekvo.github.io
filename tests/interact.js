@@ -587,8 +587,9 @@ const titles = (p, sel) =>
       w.end > w.stop,
     `a wheel during the scroll to ${lateStop} leaves its card at ${Math.round(w.card)}-${Math.round(w.end)}, its stop at ${Math.round(w.stop)}`,
   );
-  // A stop already in view, but a fraction of a pixel under the lane names, takes focus without
-  // scrolling: the card moves with the page on the next scroll, not to the top of the screen.
+  // A stop on a page at rest, a fraction of a pixel short of its scroll margin, takes focus
+  // without scrolling: the card moves with the page on the next scroll, not to the top of the
+  // screen.
   const fraction = await p.evaluate(() => {
     const pin = [...document.querySelectorAll(".tl .pin")].find((e) => {
       const f = (e.getBoundingClientRect().top + scrollY) % 1;
@@ -599,9 +600,13 @@ const titles = (p, sel) =>
       top: Math.round(scrollY + pin.getBoundingClientRect().top - 80),
       behavior: "instant",
     });
-    pin.focus();
     return pin.dataset.dot;
   });
+  await settled();
+  await p.evaluate(
+    (dot) => document.querySelector(`.tl [data-dot="${dot}"]`).focus(),
+    fraction,
+  );
   await settled();
   const rest = await cardAt();
   await p.mouse.wheel(0, 500);
@@ -612,7 +617,7 @@ const titles = (p, sel) =>
       rest.stop < 80 &&
       moved.stop < rest.stop - 400 &&
       Math.abs(moved.card - moved.stop - (rest.card - rest.stop)) < 1,
-    `a focused stop under the lane names by a fraction of a pixel (${fraction}): card ${Math.round(rest.card)} -> ${Math.round(moved.card)}, stop ${rest.stop.toFixed(2)} -> ${Math.round(moved.stop)}`,
+    `a focused stop a fraction of a pixel short of its scroll margin (${fraction}): card ${Math.round(rest.card)} -> ${Math.round(moved.card)}, stop ${rest.stop.toFixed(2)} -> ${Math.round(moved.stop)}`,
   );
   // The same stop, focused at the top of the window, scrolls down to that resting place: its card
   // is placed beside it once there.
@@ -636,6 +641,54 @@ const titles = (p, sel) =>
       shortOf.stop < 80 &&
       shortOf.card <= shortOf.stop - 5,
     `Shift+Tab up to ${fraction} leaves its card at ${Math.round(shortOf.card)}, the stop at ${shortOf.stop.toFixed(2)}`,
+  );
+  await p.close();
+
+  // In a short window as narrow as a phone's, the sheet's own scroll can leave a Tab-opened stop
+  // short of its scroll margin; the next scroll is still the reader's to keep.
+  p = await open({ viewport: { width: 600, height: 400 } });
+  await p.mouse.move(590, 20);
+  await p.keyboard.press("Tab");
+  const undone = [];
+  const sampled = await p.evaluate(() =>
+    [...document.querySelectorAll(".tl .pin")]
+      .filter((_, i) => i % 8 === 4)
+      .map((e) => e.dataset.dot),
+  );
+  for (const dot of sampled) {
+    await p.evaluate((dot) => {
+      const pin = document.querySelector(`.tl [data-dot="${dot}"]`);
+      const stops = [
+        ...document.querySelectorAll("main a[href], main button"),
+      ].filter((e) => !e.closest(".peek"));
+      stops[stops.indexOf(pin) - 1].focus();
+    }, dot);
+    await p.keyboard.press("Escape");
+    await p.evaluate((dot) => {
+      const pin = document.querySelector(`.tl [data-dot="${dot}"]`);
+      scrollTo({
+        top: Math.round(scrollY + pin.getBoundingClientRect().top - 401),
+        behavior: "instant",
+      });
+    }, dot);
+    await settled();
+    await p.keyboard.press("Tab");
+    await settled();
+    const y = await p.evaluate(() => [
+      document.activeElement.dataset.dot,
+      scrollY,
+    ]);
+    await p.mouse.wheel(0, -60);
+    await settled();
+    const kept = await p.evaluate(() => scrollY);
+    if (y[0] !== dot || Math.abs(kept - (y[1] - 60)) > 1)
+      undone.push(
+        `${dot} (${y[0] === dot ? kept - y[1] : `focus on ${y[0]}`})`,
+      );
+  }
+  check(
+    sampled.length && !undone.length,
+    `at 600x400, scrolling 60px up after a Tab-opened sheet: ${undone.join(", ")}`,
   );
   await p.close();
 

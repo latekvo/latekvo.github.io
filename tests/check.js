@@ -451,7 +451,10 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
     const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     await p.emulateMedia(media);
     await p.goto(SITE);
+    await p.keyboard.press("Tab");
     const r = await p.evaluate(() => {
+      document.querySelector(".tl .pin").focus(); // opens its card
+      const card = document.querySelector(".peek");
       const css = [
         getComputedStyle(document.querySelector(".tl .mark:not(.is-agents)")),
         getComputedStyle(document.querySelector(".tl .bar"), "::before"),
@@ -460,6 +463,7 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
         page: getComputedStyle(document.body).backgroundColor,
         fills: css.map((c) => c.backgroundColor),
         exact: css.map((c) => c.printColorAdjust),
+        card: !card.hidden && getComputedStyle(card).display,
       };
     });
     check(
@@ -474,6 +478,10 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
       check(
         r.exact.every((x) => x === "exact"),
         `print: bars and dots drop out without background graphics (${r.exact})`,
+      );
+      check(
+        r.card === "none",
+        `print: an open card's display is ${r.card}, not none`,
       );
     }
     await p.close();

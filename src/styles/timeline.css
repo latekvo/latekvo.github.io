@@ -257,6 +257,13 @@
 
 /* ---- card ---- */
 
+/* Placed for the screen, a card would print over the timeline. */
+@media print {
+  .peek {
+    display: none;
+  }
+}
+
 .peek {
   position: absolute;
   z-index: 10;

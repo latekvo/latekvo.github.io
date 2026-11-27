@@ -33,8 +33,8 @@ const peekTarget = (t: EventTarget | null) =>
   el(t)?.closest<HTMLElement>(".tl .pin[data-dot], .tl .head") ?? null;
 // Phones' card: a sheet along the bottom of the screen (see timeline.css).
 const sheet = () => getComputedStyle(peek).position === "fixed";
-// Below the sticky lane names and above the bottom edge, give or take the fraction of a pixel
-// that scrolling can't move.
+// Where focus scrolls a stop to: its scroll margin below the top, and above the bottom edge, give
+// or take the fraction of a pixel that scrolling can't move.
 const inView = (t: HTMLElement) => {
   const r = t.getBoundingClientRect();
   return (
@@ -259,7 +259,8 @@ document.addEventListener("focusin", (ev) => {
 function settle() {
   clearTimeout(settleTimer);
   if (settling !== peekFor) settling = null;
-  else if (inView(settling!)) {
+  // The sheet stays put and only scrolls its stop clear, so any end of scrolling will do.
+  else if (sheet() || inView(settling!)) {
     showPeek(settling!);
     settling = null;
   }
