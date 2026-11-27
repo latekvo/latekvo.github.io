@@ -25,7 +25,7 @@ let pointer = "mouse"; // type of the last pointerdown; click events don't carry
 let still = ""; // where the mouse last moved
 let quiet = false;
 let showing: [string, number] | undefined;
-let settling: HTMLElement | null = null; // a focused stop whose scroll into view is under way
+let settling: HTMLElement | null = null; // a focused stop whose card waits for it to scroll into view
 let settleTimer: number | undefined;
 
 const el = (t: EventTarget | null) => (t instanceof Element ? t : null);
@@ -33,6 +33,15 @@ const peekTarget = (t: EventTarget | null) =>
   el(t)?.closest<HTMLElement>(".tl .pin[data-dot], .tl .head") ?? null;
 // Phones' card: a sheet along the bottom of the screen (see timeline.css).
 const sheet = () => getComputedStyle(peek).position === "fixed";
+// Below the sticky lane names and above the bottom edge, give or take the fraction of a pixel
+// that scrolling can't move.
+const inView = (t: HTMLElement) => {
+  const r = t.getBoundingClientRect();
+  return (
+    r.top >= parseFloat(getComputedStyle(t).scrollMarginTop) - 1 &&
+    r.bottom <= document.documentElement.clientHeight + 1
+  );
+};
 const esc = (text: string) =>
   text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -48,20 +57,24 @@ function showPeek(target: HTMLElement) {
     target.after(peek); // next in tab order, so its links and photos are reachable from the keyboard
   }
   peek.hidden = false;
-  // Measured from the corner: where the last card sat may run past the page and add a scrollbar.
-  Object.assign(peek.style, { maxHeight: "", left: "0px", top: "0px" });
-  const r = target.getBoundingClientRect();
+  peek.style.maxHeight = "";
   if (sheet()) {
     // The sheet sits where CSS puts it; scroll so it doesn't cover what it describes.
-    const covered = r.bottom + 8 - peek.getBoundingClientRect().top;
+    const covered =
+      target.getBoundingClientRect().bottom +
+      8 -
+      peek.getBoundingClientRect().top;
     if (covered > 0) scrollBy(0, covered);
     return;
   }
+  // Measured fixed: where it sits, it may run past the page and add a scrollbar.
+  peek.style.position = "fixed";
+  const r = target.getBoundingClientRect();
+  const vh = document.documentElement.clientHeight;
+  const [w, h] = [peek.offsetWidth, peek.offsetHeight];
+  peek.style.position = "";
   const tl = target.closest(".tl")!.getBoundingClientRect();
   const box = (peek.offsetParent as HTMLElement).getBoundingClientRect();
-  const [w, h] = [peek.offsetWidth, peek.offsetHeight];
-  // Not innerHeight: mobile browsers stretch it while the unplaced card runs past the page edge.
-  const vh = document.documentElement.clientHeight;
   // Beside the target (right, else left) and kept on screen; under or over it when neither side
   // has room. A card taller than the room it gets scrolls.
   let left =
@@ -234,21 +247,20 @@ document.addEventListener("focusin", (ev) => {
   if (t) {
     if (!t.matches(":focus-visible")) return;
     showPeek(t);
-    const r = t.getBoundingClientRect();
-    if (
-      r.top < parseFloat(getComputedStyle(t).scrollMarginTop) ||
-      r.bottom > document.documentElement.clientHeight
-    )
-      settling = t;
+    settling = inView(t) ? null : t;
   } else if (!el(ev.target)?.closest(".peek, .lightbox")) hidePeek(); // a photo opened from the card returns to it
 });
 // Focus scrolls an out-of-view stop in after focusin, smoothly unless motion is reduced, so its
-// card is placed again once that scroll ends. Where scrollend isn't supported, a pause in
-// scrolling stands in for it, which a slow device can mistake for the end.
+// card is placed again once that scroll ends with the stop in view. A wheel turned mid-way fires
+// a scrollend early. Where scrollend isn't supported, a pause in scrolling stands in for it,
+// which a slow device can mistake for the end.
 function settle() {
   clearTimeout(settleTimer);
-  if (settling === peekFor) showPeek(settling!);
-  settling = null;
+  if (settling !== peekFor) settling = null;
+  else if (inView(settling!)) {
+    showPeek(settling!);
+    settling = null;
+  }
 }
 const scrollEnds = "onscrollend" in window;
 addEventListener(

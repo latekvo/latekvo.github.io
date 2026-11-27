@@ -520,15 +520,18 @@ const titles = (p, sel) =>
       .querySelector(".work li:last-child a")
       .focus({ preventScroll: true });
   });
-  const offscreen = [];
-  for (let i = 0; i < 20; i++) {
-    await p.keyboard.press("Tab");
-    // Scrolling has ended once three readings 100ms apart agree.
+  // Scrolling has ended once three readings 100ms apart agree.
+  const settled = async () => {
     for (let same = 0, last = -1, y; same < 2; last = y) {
       await p.waitForTimeout(100);
       y = await p.evaluate(() => scrollY);
       same = y === last ? same + 1 : 0;
     }
+  };
+  const offscreen = [];
+  for (let i = 0; i < 20; i++) {
+    await p.keyboard.press("Tab");
+    await settled();
     await p.waitForTimeout(100);
     const r = await p.evaluate(() => {
       const k = document.querySelector(".peek");
@@ -544,6 +547,72 @@ const titles = (p, sel) =>
   check(
     !offscreen.length,
     `smooth scrolling leaves Tab-opened cards off screen: ${offscreen.join(", ")}`,
+  );
+  const cardAt = () =>
+    p.evaluate(() => {
+      const r = document.querySelector(".peek").getBoundingClientRect();
+      return {
+        card: r.top,
+        end: r.bottom,
+        stop: document.activeElement.getBoundingClientRect().top,
+        vh: document.documentElement.clientHeight,
+      };
+    });
+  // A wheel turned during the scroll to an off-screen stop fires an early scrollend: the card
+  // still ends up on screen beside its stop.
+  await p.mouse.move(1435, 450);
+  const lateStop = await p.evaluate(() => {
+    const pins = [...document.querySelectorAll(".tl .pin")];
+    const stops = [...document.querySelectorAll("main a[href], main button")];
+    const to = pins[pins.length >> 1];
+    scrollTo({
+      top: scrollY + to.getBoundingClientRect().top - 1300,
+      behavior: "instant",
+    });
+    stops[stops.indexOf(to) - 1].focus({ preventScroll: true });
+    const inCard = document.querySelectorAll(".peek a[href], .peek button");
+    inCard[inCard.length - 1]?.focus({ preventScroll: true });
+    return to.dataset.dot;
+  });
+  await p.keyboard.press("Tab");
+  await p.waitForTimeout(30);
+  await p.mouse.wheel(0, 1500);
+  await settled();
+  const w = await cardAt();
+  check(
+    (await p.evaluate(() => document.activeElement.dataset.dot)) === lateStop &&
+      w.card >= 0 &&
+      w.end <= w.vh &&
+      w.card <= w.stop &&
+      w.end > w.stop,
+    `a wheel during the scroll to ${lateStop} leaves its card at ${Math.round(w.card)}-${Math.round(w.end)}, its stop at ${Math.round(w.stop)}`,
+  );
+  // A stop already in view, but a fraction of a pixel under the lane names, takes focus without
+  // scrolling: the card moves with the page on the next scroll, not to the top of the screen.
+  const fraction = await p.evaluate(() => {
+    const pin = [...document.querySelectorAll(".tl .pin")].find((e) => {
+      const f = (e.getBoundingClientRect().top + scrollY) % 1;
+      return f > 0.6 && f < 0.9;
+    });
+    if (!pin) return null;
+    scrollTo({
+      top: Math.round(scrollY + pin.getBoundingClientRect().top - 80),
+      behavior: "instant",
+    });
+    pin.focus();
+    return pin.dataset.dot;
+  });
+  await settled();
+  const rest = await cardAt();
+  await p.mouse.wheel(0, 500);
+  await settled();
+  const moved = await cardAt();
+  check(
+    fraction &&
+      rest.stop < 80 &&
+      moved.stop < rest.stop - 400 &&
+      Math.abs(moved.card - moved.stop - (rest.card - rest.stop)) < 1,
+    `a focused stop under the lane names by a fraction of a pixel (${fraction}): card ${Math.round(rest.card)} -> ${Math.round(moved.card)}, stop ${rest.stop.toFixed(2)} -> ${Math.round(moved.stop)}`,
   );
   await p.close();
 
@@ -577,6 +646,12 @@ const titles = (p, sel) =>
   check(
     opened === to[2] && !(await peek(p)).hidden,
     `a click in a 600px mouse window opens ${opened}, not ${to[2]}`,
+  );
+  await p.mouse.move(300, 5);
+  await p.waitForTimeout(400);
+  check(
+    !(await peek(p)).hidden,
+    "in a 600px mouse window, the sheet a click opened closes when the mouse leaves its dot",
   );
   await p.locator(`.tl [data-dot="${to[2]}"]`).click();
   check(
@@ -1150,6 +1225,37 @@ const titles = (p, sel) =>
   check(
     viewport < 1280 && span[0] === 1280 && span[1] === 1280,
     `the open viewer is ${span[0]}px wide, the page ${span[1]}px, in a 1280px window`,
+  );
+  await p.keyboard.press("Escape");
+  // Near the bottom of the window, cards keep their 8px margin: measured where they'd run past
+  // the page, they'd add a scrollbar there and land above it.
+  const margins = [];
+  for (let i = 0; i < 3; i++) {
+    const at = await p.evaluate((i) => {
+      const d = document.querySelectorAll('.tl .pin[data-lane="3"]')[i];
+      scrollTo({
+        top: scrollY + d.getBoundingClientRect().top - 820,
+        behavior: "instant",
+      });
+      const r = d.getBoundingClientRect();
+      return [r.left + 6, r.top + r.height / 2];
+    }, i);
+    await p.mouse.move(at[0], at[1]);
+    await p.waitForTimeout(200);
+    margins.push(
+      await p.evaluate(() =>
+        Math.round(
+          document.documentElement.clientHeight -
+            document.querySelector(".peek").getBoundingClientRect().bottom,
+        ),
+      ),
+    );
+    await p.mouse.move(2, 2);
+    await p.waitForTimeout(400);
+  }
+  check(
+    margins.every((g) => g === 8),
+    `with a classic scrollbar, cards near the bottom of the window end ${margins}px above it, not 8`,
   );
   await bars.close();
   // An item id may start with a digit: tsp renamed 2opt-tsp in the page, before its script runs.
