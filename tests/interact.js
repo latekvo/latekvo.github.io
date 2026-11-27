@@ -614,6 +614,29 @@ const titles = (p, sel) =>
       Math.abs(moved.card - moved.stop - (rest.card - rest.stop)) < 1,
     `a focused stop under the lane names by a fraction of a pixel (${fraction}): card ${Math.round(rest.card)} -> ${Math.round(moved.card)}, stop ${rest.stop.toFixed(2)} -> ${Math.round(moved.stop)}`,
   );
+  // The same stop, focused at the top of the window, scrolls down to that resting place: its card
+  // is placed beside it once there.
+  await p.keyboard.press("Escape");
+  await p.evaluate((dot) => {
+    const pin = document.querySelector(`.tl [data-dot="${dot}"]`);
+    const stops = [
+      ...document.querySelectorAll("main a[href], main button"),
+    ].filter((e) => !e.closest(".peek"));
+    scrollTo({
+      top: Math.round(scrollY + pin.getBoundingClientRect().top - 2),
+      behavior: "instant",
+    });
+    stops[stops.indexOf(pin) + 1].focus({ preventScroll: true });
+  }, fraction);
+  await p.keyboard.press("Shift+Tab");
+  await settled();
+  const shortOf = await cardAt();
+  check(
+    (await p.evaluate(() => document.activeElement.dataset.dot)) === fraction &&
+      shortOf.stop < 80 &&
+      shortOf.card <= shortOf.stop - 5,
+    `Shift+Tab up to ${fraction} leaves its card at ${Math.round(shortOf.card)}, the stop at ${shortOf.stop.toFixed(2)}`,
+  );
   await p.close();
 
   // In a mouse window as narrow as a phone's, the card is the sheet: crossing dots on the way to
