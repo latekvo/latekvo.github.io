@@ -33,6 +33,9 @@ const titles = (p, sel) =>
   const { items, lanes, periods } = await import(
     pathToFileURL(path.resolve(__dirname, "../src/data/timeline.ts"))
   );
+  const { hobbies } = await import(
+    pathToFileURL(path.resolve(__dirname, "../src/data/hobbies.ts"))
+  );
   const byId = Object.fromEntries(items.map((it) => [it.id, it]));
   const NOW = month(SITE_MONTH);
   const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -250,6 +253,23 @@ const titles = (p, sel) =>
     (await p.evaluate(() => scrollY)) === held,
     `scrolling in the viewer moved the page by ${(await p.evaluate(() => scrollY)) - held}px`,
   );
+  // Hobby photos open in the viewer too, and step through their own hobby's.
+  for (const h of hobbies) {
+    await p.locator(`#hobbies .shot[data-item="${h.id}"]`).first().click();
+    await p.waitForTimeout(150);
+    await p.keyboard.press("ArrowRight");
+    const shown = await p.evaluate(() => [
+      document.querySelector(".lightbox").open,
+      document.querySelector(".lightbox img").getAttribute("src"),
+      document.querySelector(".lightbox figcaption a")?.getAttribute("href"),
+    ]);
+    const want = [true, h.images[1].src, `#${h.id}`];
+    check(
+      shown.join() === want.join(),
+      `hobby viewer: ${shown}, expected ${want}`,
+    );
+    await p.keyboard.press("Escape");
+  }
   await p.close();
 
   // Touch: the first tap opens the card as a sheet, the second follows the link.
@@ -1172,17 +1192,23 @@ const titles = (p, sel) =>
   await p.close();
 
   // A planned end after the build month is current, and a period is current through its last month.
-  // Now dates school from its first lane, not from its move to Secondary.
-  for (const [now, want, since] of [
+  // Now dates school from its first lane, not from its move to Secondary, and lists only what had
+  // started by then; a lane with no list shows its sub.
+  const nowLinks = Object.fromEntries(
+    periods.flatMap((x) => x.now || []).map((n) => [n.title, n.url]),
+  );
+  for (const [now, want, since, list] of [
     [
       "2025-03",
       "Software Mansion|Technical School No. 7|Redacted",
       "Since Mar 2024|Since Sep 2020|Since Nov 2024",
+      "It's a secret,Radon|ZSE nr 1, Kraków|Freelance",
     ],
     [
       "2026-06",
       "Software Mansion|Jagiellonian University|Kairos",
       "Since Mar 2024|Since Oct 2025|Since Mar 2026",
+      "It's a secret,Argent,Diplomat,Radon|Applied Computer Science|Amperisk, co-founder",
     ],
   ]) {
     p = await open({}, AS_OF[now]);
@@ -1192,6 +1218,22 @@ const titles = (p, sel) =>
     }
     const got = (await titles(p, ".now-since")).join("|");
     check(got === since, `Now in ${now} dates the lanes ${got}`);
+    const lists = await p.evaluate(() =>
+      [...document.querySelectorAll(".now-lanes > li")].map((li) => {
+        const a = [...li.querySelectorAll(".now-list a")];
+        return a.length
+          ? a.map((e) => [e.textContent, e.getAttribute("href")])
+          : li.querySelector(".now-sub")?.textContent;
+      }),
+    );
+    const shown = lists
+      .map((l) => (Array.isArray(l) ? l.map(([t]) => t).join() : l))
+      .join("|");
+    check(shown === list, `Now in ${now} lists ${shown}`);
+    const misled = lists
+      .flatMap((l) => (Array.isArray(l) ? l : []))
+      .filter(([t, href]) => nowLinks[t] !== href);
+    check(!misled.length, `Now in ${now} links ${misled.join(" ")}`);
     await p.close();
   }
   // The redacted name, even as the current period, keeps to one line and its own lane on phones.

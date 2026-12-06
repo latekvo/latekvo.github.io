@@ -2,10 +2,14 @@
 import { SITE_NOW } from "astro:env/server";
 import Base from "../layouts/Base.astro";
 import Events from "../components/Events.astro";
+import Covers from "../components/hobbies/Covers.astro";
+import Mosaic from "../components/hobbies/Mosaic.astro";
+import Rows from "../components/hobbies/Rows.astro";
 import Hero from "../components/Hero.astro";
 import Library from "../components/Library.astro";
 import Timeline from "../components/Timeline.astro";
 import Viewer from "../components/Viewer.astro";
+import { layout } from "../data/hobbies.ts";
 import { links, work } from "../data/site";
 import { asOf, fmt, toMonth } from "../lib/timeline.ts";
 import "../styles/timeline.css";
@@ -17,6 +21,7 @@ const view = asOf(
   SITE_NOW ? toMonth(SITE_NOW) : today.getFullYear() * 12 + today.getMonth(),
 );
 const year = Math.floor(view.now / 12);
+const Hobbies = { mosaic: Mosaic, rows: Rows, covers: Covers }[layout];
 // What fills each lane today, and the stretch of it under way.
 const current = view.lanes.map((lane) => {
   const p = view.periods.find((p) => p.lane === lane.id && p.ongoing);
@@ -29,7 +34,8 @@ const current = view.lanes.map((lane) => {
       (x) => x.id === q!.id && x.lane !== q!.lane && x.e + 1 === q!.s,
     );
   }
-  return { lane, p, since: first?.s, sub: phase?.title ?? p?.sub };
+  const now = p?.now?.filter((n) => toMonth(n.start ?? p.start) <= view.now);
+  return { lane, p, since: first?.s, sub: phase?.title ?? p?.sub, now };
 });
 ---
 
@@ -64,14 +70,24 @@ const current = view.lanes.map((lane) => {
         Now
       </h2>
       <ol class="now-lanes">
-        {current.map(({ lane, p, since, sub }) => (
+        {current.map(({ lane, p, since, sub, now }) => (
           <li data-lane={view.laneNo[lane.id]}>
             <span class="label lane-name">{lane.label}</span>
             <strong class="now-title" set:html={p ? p.title : "-"} />
             {p && (
               <>
                 <span class="label now-since">Since {fmt(since!)}</span>
-                {sub && <span class="now-sub" set:html={sub} />}
+                {now?.length ? (
+                  <ul class="now-list">
+                    {now.map((n) => (
+                      <li>
+                        <a href={n.url} set:html={n.title} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  sub && <span class="now-sub" set:html={sub} />
+                )}
               </>
             )}
           </li>
@@ -150,7 +166,20 @@ const current = view.lanes.map((lane) => {
       </div>
     </section>
 
-    <footer class="section contact" aria-labelledby="contact-heading">
+    <section class="section" id="hobbies" aria-labelledby="hobbies-heading">
+      <h2 class="heading" id="hobbies-heading">
+        Hobbies
+      </h2>
+      <div>
+        <Hobbies />
+      </div>
+    </section>
+
+    <footer
+      class="section contact"
+      id="contact"
+      aria-labelledby="contact-heading"
+    >
       <h2 class="heading" id="contact-heading">
         Contact
       </h2>
@@ -264,7 +293,7 @@ const current = view.lanes.map((lane) => {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
   }
-  .now-lanes li {
+  .now-lanes > li {
     display: grid;
     align-content: start;
     gap: 4px;
@@ -279,6 +308,24 @@ const current = view.lanes.map((lane) => {
   }
   .now-sub {
     color: var(--muted);
+  }
+  .now-list {
+    display: grid;
+    gap: 2px;
+    margin-top: 6px;
+  }
+  .now-list a {
+    color: var(--muted);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+    text-underline-offset: 3px;
+    transition:
+      color 0.2s,
+      text-decoration-color 0.2s;
+  }
+  .now-list a:hover {
+    color: var(--fg);
+    text-decoration-color: currentColor;
   }
 
   /* ---- work ---- */

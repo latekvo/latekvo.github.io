@@ -1,0 +1,53 @@
+---
+// One row per hobby: its name, then its photos in a grid.
+import { hobbies } from "../../data/hobbies.ts";
+import Shot from "../Shot.astro";
+---
+
+<div class="hobbies">
+  {hobbies.map((h) => (
+    <article class="hobby" id={h.id}>
+      <h3 class="hobby-title">{h.title}</h3>
+      <p class="hobby-text" set:html={h.text} />
+      <div class="hobby-shots">
+        {h.images.map((_, i) => (
+          <Shot item={h} i={i} />
+        ))}
+      </div>
+    </article>
+  ))}
+</div>
+
+<style>
+  .hobbies {
+    display: grid;
+    gap: 64px;
+  }
+  .hobby {
+    display: grid;
+    gap: 6px;
+  }
+  .hobby-title {
+    font-size: clamp(24px, 2.6vw, 34px);
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+  .hobby-text {
+    color: var(--muted);
+  }
+  .hobby-shots {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .hobby-shots :global(.shot img) {
+    aspect-ratio: 3 / 2;
+  }
+  @media (max-width: 640px) {
+    .hobby-shots {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

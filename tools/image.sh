@@ -1,9 +1,10 @@
 #!/bin/sh
-# Adds a photo for src/data/timeline.ts: tools/image.sh <source image> <item id> <name>
-# Writes public/media/<item id>/<name>.webp (1600px) and <name>-sm.webp (720px thumbnail).
+# Adds a photo for an item in src/data/timeline.ts or a hobby in src/data/hobbies.ts:
+# tools/image.sh <source image> <item or hobby id> <name>
+# Writes public/media/<id>/<name>.webp (1600px) and <name>-sm.webp (720px thumbnail).
 # EXIF and XMP (GPS included) are dropped; the colour profile is kept so wide-gamut photos stay true.
 set -eu
-[ $# -eq 3 ] || { echo "usage: $0 <source image> <item id> <name>" >&2; exit 1; }
+[ $# -eq 3 ] || { echo "usage: $0 <source image> <item or hobby id> <name>" >&2; exit 1; }
 dir="$(dirname "$0")/../public/media/$2"
 mkdir -p "$dir"
 # Animations need whole frames before resizing; stills drop any canvas left over from a crop.

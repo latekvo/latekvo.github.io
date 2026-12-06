@@ -4,7 +4,7 @@ import type { Item } from "../data/timeline.ts";
 import { small } from "../lib/timeline.ts";
 
 interface Props {
-  item: Item;
+  item: Pick<Item, "id" | "images">;
   i: number;
   // a count laid over the photo
   more?: string;

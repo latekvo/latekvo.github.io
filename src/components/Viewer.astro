@@ -1,5 +1,6 @@
 ---
-// The photo viewer, and the photos it steps through: each item's, as of the build.
+// The photo viewer, and the photos it steps through: each item's as of the build, and each hobby's.
+import { hobbies } from "../data/hobbies.ts";
 import type { View } from "../lib/timeline.ts";
 
 interface Props {
@@ -7,7 +8,7 @@ interface Props {
 }
 
 const photos = Object.fromEntries(
-  Astro.props.view.items
+  [...Astro.props.view.items, ...hobbies]
     .filter((it) => it.images?.length)
     .map((it) => [it.id, { title: it.title, images: it.images }]),
 );

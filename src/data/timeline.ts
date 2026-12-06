@@ -10,6 +10,8 @@
 //   phases  optional [{ title, start }]: named stretches inside the bar
 //   item    optional id of an item whose photos the hover card shows
 //   link    optional URL for the card's title when there is no item
+//   now     optional [{ title, url, start? }]: what's under way in it, listed under Now in
+//           place of sub; start defaults to the period's
 //
 // items    Projects and events. Each one is a dot on the timeline (or one dot per milestone),
 //          a tile in Projects if it has photos, and a row in Events if kind is "event".
@@ -43,6 +45,7 @@ export interface Period {
   phases?: { title: string; start: string }[];
   item?: string;
   link?: string;
+  now?: { title: string; url: string; start?: string }[];
 }
 export interface Photo {
   src: string;
@@ -103,6 +106,24 @@ export const periods: Period[] = [
       { title: "Radon IDE", start: "2025-09" },
       { title: "Argent", start: "2026-03" },
       { title: "Diplomat", start: "2026-06" },
+    ],
+    now: [
+      { title: "It's a secret", url: "#contact" },
+      {
+        title: "Argent",
+        url: "https://github.com/software-mansion/argent",
+        start: "2026-03",
+      },
+      {
+        title: "Diplomat",
+        url: "https://github.com/software-mansion-labs/Diplomat",
+        start: "2026-06",
+      },
+      {
+        title: "Radon",
+        url: "https://github.com/software-mansion/radon-ide",
+        start: "2025-02",
+      },
     ],
   },
   {
@@ -176,6 +197,14 @@ export const periods: Period[] = [
     start: "2026-10",
     end: "now",
     text: "First year, next to a full-time job.",
+    now: [
+      {
+        title: "Biomedical Engineering",
+        url: "https://www.eaiib.agh.edu.pl/inzynieria-biomedyczna/",
+      },
+      { title: "KN E-Moto", url: "https://e-moto.agh.edu.pl/" },
+      { title: "KN Spectrum", url: "https://spectrum.agh.edu.pl/" },
+    ],
   },
   {
     id: "gunmo",
@@ -265,6 +294,19 @@ export const periods: Period[] = [
     end: "now",
     text: "Modelling in FreeCAD: a prosthetic knee joint in July, then an ornithopter.",
     item: "ornithopter",
+    now: [
+      {
+        title: "Ornithopter",
+        url: "https://latekvo.github.io/Ornithopter-Differential-Motion-Study/",
+        start: "2026-08",
+      },
+      {
+        title: "Non-circular gearbox",
+        url: "https://github.com/latekvo/freecad.noncirculargears",
+        start: "2026-08",
+      },
+      { title: "Knee Prosthetic", url: "#prosthetic-knee" },
+    ],
   },
 ];
 

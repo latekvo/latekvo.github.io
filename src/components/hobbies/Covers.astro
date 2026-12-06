@@ -1,0 +1,45 @@
+---
+// Hobbies side by side, each a tall cover that opens the rest in the viewer.
+import { hobbies } from "../../data/hobbies.ts";
+import Shot from "../Shot.astro";
+---
+
+<div class="hobbies">
+  {hobbies.map((h) => (
+    <article class="hobby" id={h.id}>
+      <Shot
+        item={h}
+        i={0}
+        more={h.images.length > 1 ? `${h.images.length}` : undefined}
+      />
+      <h3 class="hobby-title">{h.title}</h3>
+      <p class="hobby-text" set:html={h.text} />
+    </article>
+  ))}
+</div>
+
+<style>
+  .hobbies {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 48px 24px;
+  }
+  .hobby {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .hobby :global(.shot img) {
+    aspect-ratio: 4 / 5;
+  }
+  .hobby-title {
+    margin-top: 12px;
+    font-size: clamp(24px, 2.6vw, 34px);
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+  .hobby-text {
+    color: var(--muted);
+  }
+</style>

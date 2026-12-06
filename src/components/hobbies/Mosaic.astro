@@ -1,0 +1,76 @@
+---
+// Each hobby as a block of photos, its cover large and carrying its name.
+import { hobbies } from "../../data/hobbies.ts";
+import Shot from "../Shot.astro";
+---
+
+<div class="hobbies">
+  {hobbies.map((h) => (
+    <div class="hobby" id={h.id}>
+      <figure class="cover">
+        <Shot item={h} i={0} />
+        <figcaption>
+          <h3 class="hobby-title">{h.title}</h3>
+          <p class="hobby-text" set:html={h.text} />
+        </figcaption>
+      </figure>
+      {h.images.slice(1).map((_, i) => (
+        <Shot item={h} i={i + 1} />
+      ))}
+    </div>
+  ))}
+</div>
+
+<style>
+  .hobbies {
+    display: grid;
+    gap: 6px;
+  }
+  .hobby {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .hobby :global(.shot img) {
+    aspect-ratio: 1;
+  }
+  .cover {
+    position: relative;
+    grid-column: span 2;
+    grid-row: span 2;
+    margin: 0;
+  }
+  .cover :global(.shot),
+  .cover :global(.shot img) {
+    height: 100%;
+  }
+  .cover figcaption {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 48px 16px 14px;
+    background: linear-gradient(transparent, rgb(0 0 0 / 0.72));
+    color: #fff;
+    pointer-events: none;
+  }
+  .hobby-title {
+    font-size: clamp(22px, 2.2vw, 30px);
+    font-weight: 560;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+  .hobby-text {
+    color: rgb(255 255 255 / 0.8);
+  }
+  @media (max-width: 640px) {
+    .hobby {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    /* An odd photo out after the cover takes the whole row. */
+    .hobby > :global(.shot:last-child:nth-child(even)) {
+      grid-column: span 2;
+    }
+    .hobby > :global(.shot:last-child:nth-child(even) img) {
+      aspect-ratio: 2;
+    }
+  }
+</style>

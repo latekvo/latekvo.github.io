@@ -55,12 +55,13 @@ check(
 (async () => {
   const src = (file) => import(pathToFileURL(path.join(ROOT, "src", file)));
   const { items, periods } = await src("data/timeline.ts");
+  const { hobbies } = await src("data/hobbies.ts");
   const { asOf } = await src("lib/timeline.ts");
 
   const ids = new Set();
   const shown = new Set(); // every file under public/ the data shows
-  for (const it of items) {
-    check(!ids.has(it.id), `${it.id}: item id used twice`);
+  for (const it of [...items, ...hobbies]) {
+    check(!ids.has(it.id), `${it.id}: item or hobby id used twice`);
     ids.add(it.id);
     const n = it.images?.length || 0;
     for (const m of it.milestones || [])
@@ -341,7 +342,7 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
         // Every section's content keeps to one column.
         const rights = [
           ...document.querySelectorAll(
-            ".now-lanes, .work, .timeline, .tiles, .events",
+            ".now-lanes, .work, .timeline, .tiles, .events, .hobbies",
           ),
         ].map((e) => Math.round(e.getBoundingClientRect().right));
 
