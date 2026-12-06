@@ -8,10 +8,8 @@ import Timeline from "../components/Timeline.astro";
 import Viewer from "../components/Viewer.astro";
 import { links, work } from "../data/site";
 import { asOf, fmt, toMonth } from "../lib/timeline.ts";
-import { getStats } from "../lib/stats";
 import "../styles/timeline.css";
 
-const stats = await getStats();
 const today = new Date();
 if (SITE_NOW && !/^\d{4}-(0[1-9]|1[0-2])$/.test(SITE_NOW))
   throw new Error(`SITE_NOW must be "YYYY-MM", not "${SITE_NOW}"`);
@@ -37,21 +35,10 @@ const current = view.lanes.map((lane) => {
 
 <Base
   title="Ignacy Łątka"
-  description="Software engineer at Software Mansion. React Native Gesture Handler, Argent, Radon IDE: how apps feel under a finger, and how AI agents drive them."
+  description="Software engineer at Software Mansion: Argent, React Native Gesture Handler, Radon IDE and Diplomat."
 >
   <Hero label="Introduction">
     <div class="top">
-      <p class="intro">
-        Software engineer at{" "}
-        <a class="link" href={links.swm}>
-          Software Mansion
-        </a>
-        .<br />
-        <span class="muted">
-          I make apps feel right under your finger, and teach AI agents to drive
-          them.
-        </span>
-      </p>
       <nav class="social" aria-label="Elsewhere">
         <a class="link" href={links.github}>
           GitHub
@@ -72,16 +59,10 @@ const current = view.lanes.map((lane) => {
   </Hero>
 
   <main id="work">
-    <section class="section lede-section" aria-labelledby="now">
-      <h2 class="label" id="now">
+    <section class="section" aria-labelledby="now">
+      <h2 class="heading" id="now">
         Now
       </h2>
-      <p class="lede">
-        Since 2024 I've merged {stats.swmPRs} pull requests into Software
-        Mansion's public repos. First, how React Native feels under a{" "}
-        <em>finger</em>. Now, how an <em>agent</em> sees, taps and debugs a
-        running app.
-      </p>
       <ol class="now-lanes">
         {current.map(({ lane, p, since, sub }) => (
           <li data-lane={view.laneNo[lane.id]}>
@@ -89,7 +70,7 @@ const current = view.lanes.map((lane) => {
             <strong class="now-title" set:html={p ? p.title : "-"} />
             {p && (
               <>
-                <span class="label now-since">since {fmt(since!)}</span>
+                <span class="label now-since">Since {fmt(since!)}</span>
                 {sub && <span class="now-sub" set:html={sub} />}
               </>
             )}
@@ -99,13 +80,32 @@ const current = view.lanes.map((lane) => {
     </section>
 
     <section class="section" aria-labelledby="work-heading">
-      <h2 class="label" id="work-heading">
+      <h2 class="heading" id="work-heading">
         Work
       </h2>
       <ol class="work">
         {work.map((w) => (
           <li>
             <a class="item" href={w.href}>
+              <span class="preview" aria-hidden="true">
+                {w.preview.video ? (
+                  <video
+                    src={w.preview.video}
+                    poster={w.preview.poster}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                  />
+                ) : (
+                  <img
+                    src={w.preview.poster}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                )}
+              </span>
               <span class="item-head">
                 <h3 class="item-title">
                   <span class="dot" aria-hidden="true" />
@@ -117,7 +117,6 @@ const current = view.lanes.map((lane) => {
                 <span class="label years">{w.years}</span>
               </span>
               <p class="item-body">{w.body}</p>
-              <p class="label item-meta">{w.meta(stats).join("  ·  ")}</p>
             </a>
           </li>
         ))}
@@ -125,7 +124,7 @@ const current = view.lanes.map((lane) => {
     </section>
 
     <section class="section" id="path" aria-labelledby="path-heading">
-      <h2 class="label" id="path-heading">
+      <h2 class="heading" id="path-heading">
         Path
       </h2>
       <div>
@@ -134,7 +133,7 @@ const current = view.lanes.map((lane) => {
     </section>
 
     <section class="section" id="projects" aria-labelledby="projects-heading">
-      <h2 class="label" id="projects-heading">
+      <h2 class="heading" id="projects-heading">
         Projects
       </h2>
       <div>
@@ -143,7 +142,7 @@ const current = view.lanes.map((lane) => {
     </section>
 
     <section class="section" id="events" aria-labelledby="events-heading">
-      <h2 class="label" id="events-heading">
+      <h2 class="heading" id="events-heading">
         Events
       </h2>
       <div>
@@ -152,7 +151,7 @@ const current = view.lanes.map((lane) => {
     </section>
 
     <footer class="section contact" aria-labelledby="contact-heading">
-      <h2 class="label" id="contact-heading">
+      <h2 class="heading" id="contact-heading">
         Contact
       </h2>
       <div class="contact-body">
@@ -165,8 +164,8 @@ const current = view.lanes.map((lane) => {
           <a href={links.x}>X</a>
         </p>
         <p class="label colophon">
-          © {year} Ignacy Łątka · Schibsted Grotesk, Geist Mono · Astro · the
-          mountain was grown by simulated erosion
+          © {year} Ignacy Łątka · Jost, Schibsted Grotesk · Astro · the mountain
+          was grown by simulated erosion
         </p>
       </div>
     </footer>
@@ -174,23 +173,28 @@ const current = view.lanes.map((lane) => {
   <Viewer view={view} />
 </Base>
 
+<script>
+  // Previews play while on screen, unless motion is reduced: then they keep to their posters.
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const seen = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const video = target as HTMLVideoElement;
+      if (isIntersecting && !still.matches) video.play().catch(() => {});
+      else video.pause();
+    }
+  });
+  for (const video of document.querySelectorAll(".preview video"))
+    seen.observe(video);
+</script>
+
 <style>
   /* ---- hero layer ---- */
 
   .top {
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 24px;
+    justify-content: flex-end;
     font-size: 15px;
     line-height: 1.5;
-  }
-  .intro {
-    max-width: 36ch;
-    text-wrap: pretty;
-  }
-  .muted {
-    color: var(--hero-muted);
   }
   .link {
     text-decoration: underline;
@@ -217,13 +221,10 @@ const current = view.lanes.map((lane) => {
   .down:hover {
     color: var(--fg);
   }
-  @media (max-width: 640px) {
+  /* Hero.astro reserves room for the links above the name here. */
+  @media (max-width: 640px), (max-aspect-ratio: 4/5) {
     .top {
-      flex-direction: column;
-      gap: 14px;
-    }
-    .social {
-      order: -1;
+      justify-content: flex-start;
     }
   }
   @media (max-aspect-ratio: 4/5) {
@@ -247,39 +248,21 @@ const current = view.lanes.map((lane) => {
   .section:first-child {
     border-top: 0;
   }
-  .section > .label {
-    padding-top: 0.35em;
+  .heading {
+    font-family: var(--display);
+    font-size: clamp(32px, 3.4vw, 46px);
+    font-weight: 300;
+    line-height: 1;
+    letter-spacing: -0.02em;
   }
-  .section > :not(.label) {
+  .section > :not(.heading) {
     max-width: 920px;
   }
 
-  em {
-    font-family: var(--serif);
-    font-style: italic;
-    font-weight: 400;
-    font-size: 1.12em;
-    letter-spacing: 0;
-    line-height: 1;
-  }
-
-  .lede {
-    font-size: clamp(24px, 3.1vw, 40px);
-    line-height: 1.22;
-    letter-spacing: -0.02em;
-    font-weight: 450;
-    text-wrap: pretty;
-  }
-  .lede em {
-    color: var(--accent);
-  }
-
   .now-lanes {
-    grid-column: -2 / -1;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
-    margin-top: clamp(16px, 3vw, 40px);
   }
   .now-lanes li {
     display: grid;
@@ -309,9 +292,24 @@ const current = view.lanes.map((lane) => {
   }
   .item {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    grid-template-columns: clamp(104px, 17vw, 216px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 8px clamp(16px, 2.4vw, 32px);
     padding: 28px 0;
+  }
+  .preview {
+    grid-row: span 2;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--faint);
+  }
+  .preview :is(img, video) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 0.6s var(--ease-out);
   }
   .work li:first-child .item {
     padding-top: 0;
@@ -362,11 +360,6 @@ const current = view.lanes.map((lane) => {
     text-wrap: pretty;
     transition: color 0.3s;
   }
-  .item-meta {
-    text-transform: none;
-    letter-spacing: 0;
-    white-space: pre-wrap;
-  }
 
   @media (hover: hover) {
     .item:hover .item-title {
@@ -382,6 +375,9 @@ const current = view.lanes.map((lane) => {
     }
     .item:hover .item-body {
       color: var(--fg);
+    }
+    .item:hover .preview :is(img, video) {
+      scale: 1.04;
     }
   }
   .item:focus-visible {
@@ -427,13 +423,17 @@ const current = view.lanes.map((lane) => {
   }
   .colophon {
     margin-top: clamp(64px, 10vw, 140px);
-    text-transform: none;
-    letter-spacing: 0;
   }
 
   @media (max-width: 640px) {
     .now-lanes {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .preview {
+      grid-row: auto;
+    }
+    .item-body {
+      grid-column: 1 / -1;
     }
   }
 
@@ -442,15 +442,13 @@ const current = view.lanes.map((lane) => {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
     }
-    .section > .label {
-      padding-top: 0;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .item-title,
     .arrow,
-    .dot {
+    .dot,
+    .preview :is(img, video) {
       transition: none;
     }
   }

@@ -1176,13 +1176,13 @@ const titles = (p, sel) =>
   for (const [now, want, since] of [
     [
       "2025-03",
-      "Software Mansion|Technical School No. 7|[REDACTED]",
-      "since Mar 2024|since Sep 2020|since Nov 2024",
+      "Software Mansion|Technical School No. 7|Redacted",
+      "Since Mar 2024|Since Sep 2020|Since Nov 2024",
     ],
     [
       "2026-06",
       "Software Mansion|Jagiellonian University|Kairos",
-      "since Mar 2024|since Oct 2025|since Mar 2026",
+      "Since Mar 2024|Since Oct 2025|Since Mar 2026",
     ],
   ]) {
     p = await open({}, AS_OF[now]);

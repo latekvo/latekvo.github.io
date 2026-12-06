@@ -1,10 +1,11 @@
 ---
 import "@fontsource-variable/schibsted-grotesk/wght.css";
-import "@fontsource-variable/geist-mono/wght.css";
-import "@fontsource/instrument-serif/400-italic.css";
+import "@fontsource-variable/jost/wght.css";
 import "../styles/global.css";
 import sansLatin from "@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url";
 import sansLatinExt from "@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-ext-wght-normal.woff2?url";
+import displayLatin from "@fontsource-variable/jost/files/jost-latin-wght-normal.woff2?url";
+import displayLatinExt from "@fontsource-variable/jost/files/jost-latin-ext-wght-normal.woff2?url";
 
 interface Props {
   title: string;
@@ -35,7 +36,7 @@ const ogImage = new URL("/og.jpg", Astro.site);
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="Ignacy Łątka, the name hung behind an alpenglow summit over a sea of cloud"
+      content="Ignacy Łątka, the name in the sky beside an alpenglow summit over a sea of cloud"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <link
@@ -48,6 +49,20 @@ const ogImage = new URL("/og.jpg", Astro.site);
     <link
       rel="preload"
       href={sansLatinExt}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href={displayLatin}
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href={displayLatinExt}
       as="font"
       type="font/woff2"
       crossorigin

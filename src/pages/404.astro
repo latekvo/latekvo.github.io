@@ -23,11 +23,20 @@ import Hero from "../components/Hero.astro";
 
 <style>
   h1 {
+    align-self: flex-end;
     max-width: 36ch;
     font-size: 15px;
     line-height: 1.5;
     font-weight: 400;
+    text-align: right;
     color: var(--hero-muted);
+  }
+  /* Hero.astro reserves room for it above the name here. */
+  @media (max-width: 640px), (max-aspect-ratio: 4/5) {
+    h1 {
+      align-self: flex-start;
+      text-align: left;
+    }
   }
   h1 a {
     color: var(--hero-fg);

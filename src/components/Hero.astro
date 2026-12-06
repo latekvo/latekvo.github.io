@@ -32,6 +32,19 @@ const srcset = (name: string) =>
     .map(({ w, url }) => `${url} ${w}w`)
     .join(", ");
 
+// The name's size: the largest that, hung from --gutter in and --res down, has
+// its lower right corner under one of the sky's steps, on the plate as it
+// covers the stage.
+const n = (x: number) => +x.toFixed(4);
+const size = ({ aspect: a, px, py, steps }: (typeof frame)["desk"]) =>
+  `max(${steps
+    .map(
+      ([u, v]) =>
+        `min((min(${px} * 100cqw + ${n(u - px)} * max(100cqw, ${a} * 100cqh), 100cqw - var(--gutter)) - var(--gutter)) / var(--fit), ` +
+        `(min(${py} * 100cqh + ${n(v - py)} * max(100cqw / ${a}, 100cqh), 100cqh - var(--foot)) - var(--res)) / var(--ink))`,
+    )
+    .join(", ")})`;
+
 // Inlined: the placeholder paints first, and the mask can't fail to load (a
 // failed mask image hides the name).
 const plates = [
@@ -39,6 +52,8 @@ const plates = [
   `--desk-py:${frame.desk.py}`,
   `--port-px:${frame.port.px}`,
   `--port-py:${frame.port.py}`,
+  `--desk-fs:${size(frame.desk)}`,
+  `--port-fs:${size(frame.port)}`,
   `--desk-lqip:url("${deskLqip}")`,
   `--port-lqip:url("${portLqip}")`,
   `--desk-sky:url("${deskSky}")`,
@@ -76,18 +91,20 @@ const plates = [
 <style>
   /* --px/--py: the summit, as fractions of the plate. The plate, its
      placeholder and the name's mask are all anchored there, so the summit
-     holds its place in the stage at every aspect ratio. The name's top sits
-     --k ems above the summit, which never lies right of the name's point --at
-     ems in (the Ł's stem): further right, the ridge would hide the ogonek. */
+     holds its place in the stage at every aspect ratio. --fs fits the name
+     in the sky; --res and --foot keep it off the links above and below. */
   .stage {
     --px: var(--desk-px);
     --py: var(--desk-py);
-    --fit: 5.66;
-    --lh: 1;
-    --k: 0.68;
-    --at: 3.24;
-    --asc: 0.125;
-    --res: calc(var(--gutter) + 90px);
+    --fs: var(--desk-fs);
+    /* The name's face, in ems: "Ignacy"'s ink is --fit wide from --lsb in,
+       and both lines' ink, with room under it, is --ink tall from --top down. */
+    --fit: 2.486;
+    --lsb: 0.078;
+    --top: 0.104;
+    --ink: 1.958;
+    --res: calc(var(--gutter) + 6px);
+    --foot: calc(var(--gutter) + 60px);
     --lqip: var(--desk-lqip);
     --sky: var(--desk-sky);
     /* over the plate */
@@ -96,13 +113,7 @@ const plates = [
     container: stage / size;
     position: relative;
     height: 100svh;
-    /* Tall enough for the sky above the summit to hold a name in scale with
-       the plate, which scales with the width; up to 1.5 screens. */
-    min-height: clamp(
-      520px,
-      min((var(--res) + 5vw) / var(--py), 150svh),
-      1400px
-    );
+    min-height: 520px;
     max-height: 1400px;
     overflow: hidden;
     isolation: isolate;
@@ -113,18 +124,15 @@ const plates = [
     .stage {
       --px: var(--port-px);
       --py: var(--port-py);
-      --fit: 3.03;
-      --lh: 0.9;
-      --k: 1.61;
-      --at: 0.2;
-      --asc: 0.074;
+      --fs: var(--port-fs);
       --lqip: var(--port-lqip);
       --sky: var(--port-sky);
     }
   }
-  @media (max-width: 640px) {
+  /* the links sit above the name */
+  @media (max-width: 640px), (max-aspect-ratio: 4/5) {
     .stage {
-      --res: calc(var(--gutter) + 126px);
+      --res: calc(var(--gutter) + 56px);
     }
   }
 
@@ -198,31 +206,19 @@ const plates = [
     mask: var(--sky) calc(var(--px) * 100%) calc(var(--py) * 100%) / cover
       no-repeat;
   }
-  /* As large as fits between the gutters (--fit: its width in ems) with --at
-     over the summit, and without its ascenders (--asc ems below its top)
-     reaching the --res reserved at the top. */
   .name {
-    --fs: min(
-      (100cqw - 2 * var(--gutter)) / var(--fit),
-      ((1 - var(--px)) * 100cqw - var(--gutter)) / (var(--fit) - var(--at)),
-      (var(--py) * 100cqh - var(--res)) / (var(--k) - var(--asc))
-    );
     position: absolute;
-    left: max(
-      var(--gutter) - 0.04 * var(--fs),
-      var(--px) * 100cqw - var(--at) * var(--fs)
-    );
-    top: calc(var(--py) * 100% - var(--k) * var(--fs));
+    left: calc(var(--gutter) - var(--lsb) * 1em);
+    top: calc(var(--res) - var(--top) * 1em);
+    font-family: var(--display);
     font-size: var(--fs);
-    font-weight: 620;
-    line-height: var(--lh);
-    letter-spacing: -0.045em;
+    font-weight: 300;
+    line-height: 0.92;
+    letter-spacing: -0.02em;
     white-space: nowrap;
   }
-  @media (max-aspect-ratio: 4/5) {
-    .name span {
-      display: block;
-    }
+  .name span {
+    display: block;
   }
 
   .layer {

@@ -5,14 +5,13 @@
 # and desk-sky.webp and port-sky.webp, their sky coverage as alpha.
 #
 # Each plate is cropped, at its aspect ratio and keeping its summit's height,
-# so the summit lands SUMMIT_X across: under the Ł's stem, where the ridge can
-# hide the Ł's foot and still clear the ogonek. Then, per plate:
+# so the summit lands SUMMIT_X across. Then, per plate:
 #   NAME-WIDTH.avif  the plate at each srcset width, the largest its own
 #   NAME-lqip.webp   a placeholder the page inlines until the AVIF arrives
 #   NAME-sky.svg     the sky as a vector mask, which puts the name behind the
 #                    massif
-# and frame.json, where the summit sits in each plate; and public/favicon.svg,
-# the desk plate's summit.
+# and frame.json: per plate, its aspect ratio, where the summit sits, and the
+# sky's steps (see below); and public/favicon.svg, the desk plate's summit.
 import glob
 import json
 import os
@@ -120,7 +119,23 @@ with tempfile.TemporaryDirectory() as stage:
         w, h = W - x0, round((W - x0) * H / W)
         y0 = round(sy - sy / H * h)
         plate, sky = plate.crop((x0, y0, W, y0 + h)), sky[y0 : y0 + h, x0:]
-        frame[name] = {"px": round((sx - x0) / w, 4), "py": round(float(sy - y0) / h, 4)}
+        # Steps [u, v]: from the left edge to u across, the skyline stays below
+        # v down (fractions of the plate). The name hangs from the top left, so
+        # it clears the massif if its lower right corner is under any step.
+        # A step is kept only if every wider one is higher, and none is
+        # narrower than 0.28, where the name would be too small to want.
+        line = sky.sum(axis=0) / h
+        steps = []
+        for u in np.arange(25, 6, -1) / 25:
+            v = round(float(line[: round(u * w)].min()), 4)
+            if not steps or v > steps[-1][1]:
+                steps.append([round(float(u), 2), v])
+        frame[name] = {
+            "aspect": round(w / h, 4),
+            "px": round((sx - x0) / w, 4),
+            "py": round(float(sy - y0) / h, 4),
+            "steps": steps[::-1],
+        }
 
         png = os.path.join(stage, "plate.png")
         for width in widths + [w]:

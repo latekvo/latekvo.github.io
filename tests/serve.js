@@ -10,6 +10,7 @@ const TYPES = {
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
   ".avif": "image/avif",
+  ".mp4": "video/mp4",
   ".jpg": "image/jpeg",
   ".woff2": "font/woff2",
   ".json": "application/json",

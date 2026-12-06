@@ -383,7 +383,7 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
             )
             .map(([sel, n]) => `${sel} (${n})`),
           redactedWrong: marks
-            .filter((e) => !e.title.trim() || e.textContent !== "[REDACTED]")
+            .filter((e) => !e.title.trim() || e.textContent !== "Redacted")
             .map((e) => e.outerHTML),
         };
       },
@@ -436,7 +436,7 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
     );
     check(
       !r.redactedWrong.length,
-      `${tag}: redacted names without a title or not reading [REDACTED]: ${r.redactedWrong.join(", ")}`,
+      `${tag}: redacted names without a title or not reading Redacted: ${r.redactedWrong.join(", ")}`,
     );
     check(!errors.length, `${tag}: console errors: ${errors.join(" | ")}`);
     await p.close();

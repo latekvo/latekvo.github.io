@@ -225,7 +225,7 @@ export const periods: Period[] = [
     id: "parts-monitor",
     lane: "tertiary",
     title:
-      '<span class="redacted" title="You can ask me about it">[REDACTED]</span>',
+      '<span class="redacted" title="You can ask me about it">Redacted</span>',
     sub: "Freelance",
     start: "2024-11",
     end: "2025-06",
@@ -1416,9 +1416,9 @@ export const items: Item[] = [
     id: "parts-monitor",
     lane: "tertiary",
     title:
-      '<span class="redacted" title="You can ask me about it">[REDACTED]</span>',
+      '<span class="redacted" title="You can ask me about it">Redacted</span>',
     short:
-      'Price monitoring for <span class="redacted" title="You can ask me about it">[REDACTED]</span>',
+      'Price monitoring for <span class="redacted" title="You can ask me about it">Redacted</span>',
     date: "2024-11",
     end: "2025-06",
     text: "Freelance market-monitoring tool for a Norwegian car-parts business. It tracks competitors' prices and stock and matches their listings to the client's catalogue. The client's name stays off this site; ask me about it.",

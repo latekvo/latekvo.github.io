@@ -17,10 +17,7 @@ await page.goto(process.argv[2], { waitUntil: "networkidle" });
 await page.waitForFunction(
   () => getComputedStyle(document.querySelector(".plate img")).opacity === "1",
 );
-await page.addStyleTag({
-  content:
-    ".layer, .shade { visibility: hidden } .stage { --res: 0px !important }",
-});
+await page.addStyleTag({ content: ".layer, .shade { visibility: hidden }" });
 await page.screenshot({ path: out, type: "jpeg", quality: 85 });
 await browser.close();
 console.log(out);

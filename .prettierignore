@@ -1,3 +1,4 @@
 dist/
 .astro/
 package-lock.json
+src/assets/hero/frame.json
