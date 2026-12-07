@@ -57,7 +57,7 @@ export const ventures: Venture[] = [
     age: 20,
     pitch:
       "A hardware startup building Kairos, an acoustic camera that finds drones by sound.",
-    with: `${hidden} and ${hidden}`,
+    with: hidden,
     reached:
       "A bench prototype: ESP32 microphone arrays, a beamforming server and a live 3D dashboard",
     submitted:

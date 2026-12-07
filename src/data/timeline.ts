@@ -1611,7 +1611,7 @@ export const items: Item[] = [
     title: "Kairos",
     date: "2026-03",
     end: "2026-07",
-    text: "Acoustic camera from Amperisk, which I co-founded with two others. ESP32 boards read the microphone arrays; I wrote most of the Three.js dashboard and designed the array frames.",
+    text: "Acoustic camera from Amperisk, which I co-founded with one other person. ESP32 boards read the microphone arrays; I wrote most of the Three.js dashboard and designed the array frames.",
     images: [
       {
         src: "/media/kairos/array-dashboard.webp",
