@@ -36,6 +36,9 @@ const titles = (p, sel) =>
   const { hobbies } = await import(
     pathToFileURL(path.resolve(__dirname, "../src/data/hobbies.ts"))
   );
+  const { ventures } = await import(
+    pathToFileURL(path.resolve(__dirname, "../src/data/ventures.ts"))
+  );
   const byId = Object.fromEntries(items.map((it) => [it.id, it]));
   const NOW = month(SITE_MONTH);
   const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -1352,6 +1355,32 @@ const titles = (p, sel) =>
   check(
     later > 3,
     `the dates checked hide only ${later} photos; the check needs dates that hide more`,
+  );
+  // A startup is listed from the month it ended, not while it's under way.
+  let underway = 0;
+  for (const [now, url] of Object.entries(AS_OF)) {
+    const m = month(now);
+    underway += ventures.filter(
+      (v) => month(v.start) <= m && month(v.end) > m,
+    ).length;
+    const expected = ventures
+      .filter((v) => month(v.end) <= m)
+      .sort((a, b) => month(b.end) - month(a.end))
+      .map((v) => `venture-${v.id}`)
+      .join();
+    p = await open({}, url);
+    const listed = await p.$$eval(".venture", (es) =>
+      es.map((e) => e.id).join(),
+    );
+    check(
+      listed === expected,
+      `${now}: Startups lists ${listed || "nothing"}, expected ${expected || "nothing"}`,
+    );
+    await p.close();
+  }
+  check(
+    underway > 0,
+    "no startup is under way in the months checked; the check needs one that is",
   );
   // Before an item's first milestone it isn't on the page: whatever Projects and Events list has a dot.
   p = await open({}, AS_OF["2022-05"]);

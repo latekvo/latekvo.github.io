@@ -8,6 +8,7 @@ import Rows from "../components/hobbies/Rows.astro";
 import Hero from "../components/Hero.astro";
 import Library from "../components/Library.astro";
 import Timeline from "../components/Timeline.astro";
+import Ventures from "../components/Ventures.astro";
 import Viewer from "../components/Viewer.astro";
 import { layout } from "../data/hobbies.ts";
 import { links, work } from "../data/site";
@@ -154,6 +155,15 @@ const current = view.lanes.map((lane) => {
       </h2>
       <div>
         <Library view={view} />
+      </div>
+    </section>
+
+    <section class="section" id="startups" aria-labelledby="startups-heading">
+      <h2 class="heading" id="startups-heading">
+        Startups
+      </h2>
+      <div>
+        <Ventures view={view} />
       </div>
     </section>
 

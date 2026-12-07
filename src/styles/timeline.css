@@ -422,20 +422,23 @@
   gap: 2px 16px;
   font-size: 15px;
 }
-.links a {
+.links a,
+.facts a {
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
   text-underline-offset: 3px;
   transition: text-decoration-color 0.2s;
 }
-.links a:hover {
+.links a:hover,
+.facts a:hover {
   text-decoration-color: currentColor;
 }
 .tile-title,
 .tile-text,
 .links,
 .plain,
-.event-body {
+.event-body,
+.venture-body {
   overflow-wrap: anywhere; /* long URLs and repo names would widen narrow columns */
 }
 
@@ -467,36 +470,62 @@
   color: var(--fg);
 }
 
-/* ---- events ---- */
+/* ---- events, startups ---- */
 
-.event {
+.event,
+.venture {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr) minmax(0, min(300px, 35%));
   gap: 8px 24px;
   padding: 24px 0;
   border-top: 1px solid var(--faint);
 }
-.event:first-child {
+.event:first-child,
+.venture:first-child {
   padding-top: 0;
   border-top: 0;
 }
-.event .row-meta {
+:is(.event, .venture) .row-meta {
   align-content: start;
   padding-top: 5px;
 }
-.event-title {
+.event-title,
+.venture-title {
   font-size: 20px;
   font-weight: 560;
   line-height: 1.2;
   letter-spacing: -0.015em;
 }
-.event-body p {
+.event-body p,
+.venture-pitch {
   margin-top: 6px;
   color: var(--muted);
 }
-.event .strip {
+:is(.event, .venture) .strip {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-self: start;
+}
+
+.ventures-intro {
+  max-width: 62ch;
+  margin-bottom: 40px;
+  color: var(--muted);
+}
+/* The same label column in every row, whichever facts it has. */
+.facts {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 14px 0 0;
+}
+.facts dd {
+  margin: 0;
+  color: var(--muted);
+}
+.venture-body .links {
+  margin-top: 12px;
+  color: var(--muted);
 }
 
 /* ---- phones ---- */
@@ -547,10 +576,11 @@
     grid-column: auto;
   }
   .event,
+  .venture,
   .plain {
     grid-template-columns: minmax(0, 1fr);
   }
-  .event .strip {
+  :is(.event, .venture) .strip {
     max-width: 320px;
   }
 }

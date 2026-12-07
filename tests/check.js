@@ -203,6 +203,13 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
   ].filter(([, n]) => n);
   // Agent-written work is marked wherever it's listed: its tile, plain row or event has its id.
   const agentRows = view.items.filter((it) => it.agents).map((it) => it.id);
+  // Startups are listed from the month they ended, newest first.
+  const { ventures } = await src("data/ventures.ts");
+  const startups = ventures
+    .filter((v) => month(v.end) <= NOW)
+    .sort((a, b) => month(b.end) - month(a.end))
+    .map((v) => `venture-${v.id}`)
+    .join();
 
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
@@ -342,7 +349,7 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
         // Every section's content keeps to one column.
         const rights = [
           ...document.querySelectorAll(
-            ".now-lanes, .work, .timeline, .tiles, .events, .hobbies",
+            ".now-lanes, .work, .timeline, .tiles, .ventures, .events, .hobbies",
           ),
         ].map((e) => Math.round(e.getBoundingClientRect().right));
 
@@ -356,6 +363,9 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
         );
 
         return {
+          startups: [...document.querySelectorAll(".venture")]
+            .map((e) => e.id)
+            .join(),
           columns: [...columns],
           unmarked: agentRows.filter(
             (id) => !document.getElementById(id)?.querySelector(".agents"),
@@ -391,6 +401,10 @@ periods.push({ id: "later", lane: "tertairy", title: "x", start: "2999-01" });`,
       [redacted, agentRows],
     );
     check(r.overflow <= 0, `${tag}: page scrolls sideways by ${r.overflow}px`);
+    check(
+      r.startups === startups,
+      `${tag}: Startups lists ${r.startups || "nothing"}, expected ${startups}`,
+    );
     check(!r.unmarked.length, `${tag}: agent-written ${r.unmarked} not marked`);
     check(
       r.columns.length <= 1,

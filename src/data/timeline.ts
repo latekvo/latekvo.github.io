@@ -1930,9 +1930,9 @@ export const items: Item[] = [
     lane: "tertiary",
     title: "Employ'Em",
     date: "2026-08",
-    end: "now",
+    end: "2026-10",
     agents: true,
-    text: "Recruiting startup I co-founded, which finds engineers by reading their published work. I built its mirror of 26 public data sources.",
+    text: "Recruiting startup I co-founded, which finds engineers by reading their published work. I built its mirror of 26 public data sources. It never launched.",
     links: [{ label: "employ-em.com", url: "https://employ-em.com" }],
     images: [
       {

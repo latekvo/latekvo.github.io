@@ -1,0 +1,67 @@
+---
+// Startups that have ended as of the build, newest first.
+import { items } from "../data/timeline.ts";
+import { intro, ventures } from "../data/ventures.ts";
+import type { View } from "../lib/timeline.ts";
+import { fmtSpan, toMonth } from "../lib/timeline.ts";
+import Strip from "./Strip.astro";
+
+interface Props {
+  view: View;
+}
+
+const { now, byId } = Astro.props.view;
+// Later rows too: a mistake there would otherwise fail the build that reaches them.
+for (const v of ventures)
+  if (v.item && !items.some((it) => it.id === v.item))
+    throw new Error(`venture "${v.id}" has unknown item "${v.item}"`);
+const shown = ventures
+  .filter((v) => toMonth(v.end) <= now)
+  .sort((a, b) => toMonth(b.end) - toMonth(a.end));
+const facts = (v: (typeof ventures)[number]) =>
+  [
+    ["With", v.with],
+    ["Got to", v.reached],
+    ["Submitted", v.submitted],
+    ["Ended", v.ended],
+  ].filter(([, text]) => text);
+---
+
+<p class="ventures-intro" set:html={intro} />
+<ol class="ventures">
+  {shown.map((v) => {
+    const item = v.item ? byId[v.item] : undefined;
+    return (
+      <li class="venture" id={`venture-${v.id}`}>
+        <span class="label row-meta">
+          <time>{fmtSpan(toMonth(v.start), toMonth(v.end), false)}</time>
+          <span>age {v.age}</span>
+        </span>
+        <div class="venture-body">
+          <h3 class="venture-title" set:html={v.title} />
+          <p class="venture-pitch" set:html={v.pitch} />
+          <dl class="facts">
+            {facts(v).map(([label, text]) => (
+              <>
+                <dt class="label">{label}</dt>
+                <dd set:html={text} />
+              </>
+            ))}
+          </dl>
+          {item && (
+            <p class="links">
+              <a href={`#${item.id}`}>What I built</a>
+            </p>
+          )}
+        </div>
+        {item && (
+          <Strip
+            item={item}
+            shots={(item.images || []).map((_, i) => i)}
+            max={3}
+          />
+        )}
+      </li>
+    );
+  })}
+</ol>
